@@ -5,6 +5,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>genzo</title>
+    <!-- Apply the saved theme before first paint so light-mode users don't see a dark flash.
+         Same key and fallback logic as src/hooks/useTheme.ts. -->
+    <script>
+      document.documentElement.dataset.theme =
+        localStorage.getItem('genzo-theme') ||
+        (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+    </script>
   </head>
   <body>
     <div id="root"></div>
