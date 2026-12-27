@@ -1,0 +1,26 @@
+@use '../../styles/variables' as *;
+
+.dropzone {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+// Scrolls the content, while the overlay stays fixed over the visible area.
+.content {
+  height: 100%;
+  overflow: auto;
+}
+
+.overlay {
+  position: absolute;
+  inset: $space-2;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--color-accent);
+  border-radius: $radius-md;
+  background: color-mix(in srgb, var(--color-bg) 85%, transparent);
+  color: var(--color-accent);
+  font-size: 18px;
+  pointer-events: none; // let drag events reach the dropzone underneath
+}
