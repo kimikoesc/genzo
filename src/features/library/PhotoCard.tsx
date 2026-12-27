@@ -1,0 +1,52 @@
+import type { MouseEvent } from 'react'
+import { BlobImage, Checkbox, IconButton } from '../../components/ui'
+import type { Photo } from '../../lib/photo'
+import type { ClickModifiers } from './selection'
+import styles from './PhotoCard.module.scss'
+
+export interface PhotoCardProps {
+  photo: Photo
+  selected: boolean
+  onSelect: (modifiers: ClickModifiers) => void
+  onToggleFavorite: () => void
+}
+
+/** One thumbnail in the grid, with a select checkbox and a favorite star. */
+export function PhotoCard({ photo, selected, onSelect, onToggleFavorite }: PhotoCardProps) {
+  const handleClick = (e: MouseEvent) =>
+    onSelect({ range: e.shiftKey, toggle: e.metaKey || e.ctrlKey })
+
+  // The checkbox and star sit inside the clickable card; stop their clicks
+  // from bubbling up, or the card would also handle them as a selection click.
+  const stop = (e: MouseEvent) => e.stopPropagation()
+
+  return (
+    <div
+      className={[styles.card, selected && styles.selected].filter(Boolean).join(' ')}
+      onClick={handleClick}
+    >
+      <BlobImage blob={photo.blob} alt={photo.name} className={styles.image} draggable={false} />
+
+      <span className={styles.checkbox} onClick={stop}>
+        <Checkbox
+          label={`Select ${photo.name}`}
+          hideLabel
+          checked={selected}
+          onChange={() => onSelect({ range: false, toggle: true })}
+        />
+      </span>
+
+      <IconButton
+        className={styles.favorite}
+        label={photo.favorite ? 'Remove from favorites' : 'Add to favorites'}
+        active={photo.favorite}
+        onClick={(e) => {
+          stop(e)
+          onToggleFavorite()
+        }}
+      >
+        {photo.favorite ? '★' : '☆'}
+      </IconButton>
+    </div>
+  )
+}
