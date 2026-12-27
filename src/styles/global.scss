@@ -1,4 +1,4 @@
-// Global base styles. Theme colors live in theme.css (added in step 1).
+// Global base styles. All colors come from the variables in theme.css.
 
 *,
 *::before,
@@ -20,5 +20,13 @@ body {
     'Segoe UI',
     Roboto,
     sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
   -webkit-font-smoothing: antialiased;
+}
+
+// Keyboard users get a visible focus ring; mouse clicks don't show one.
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }
