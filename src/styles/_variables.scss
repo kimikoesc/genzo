@@ -1,0 +1,17 @@
+// Sizing tokens shared by all components. Colors are NOT here: they live in
+// theme.css as CSS variables so they can change at runtime with the theme.
+// Usage in a component: @use '../../styles/variables' as *;
+
+$radius-sm: 4px;
+$radius-md: 6px;
+
+$space-1: 4px;
+$space-2: 8px;
+$space-3: 12px;
+$space-4: 16px;
+
+$font-size-sm: 12px;
+$font-size-md: 14px;
+
+$control-height: 32px;
+$transition-fast: 120ms ease;

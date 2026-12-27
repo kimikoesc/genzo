@@ -1,0 +1,60 @@
+@use '../../styles/variables' as *;
+
+// Range inputs need vendor-specific selectors for the track and thumb.
+@mixin track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track-bg, var(--color-control-track));
+}
+
+@mixin thumb {
+  width: 12px;
+  height: 12px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-control-thumb);
+  cursor: pointer;
+}
+
+.slider {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  font-size: $font-size-sm;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-text-muted);
+
+  output {
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+input[type='range'] {
+  width: 100%;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+
+  &::-webkit-slider-runnable-track {
+    @include track;
+  }
+
+  &::-webkit-slider-thumb {
+    @include thumb;
+    margin-top: -4px; // centers the 12px thumb on the 4px track
+    appearance: none;
+  }
+
+  &::-moz-range-track {
+    @include track;
+  }
+
+  &::-moz-range-thumb {
+    @include thumb;
+  }
+}
