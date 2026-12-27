@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_EDITS } from '../lib/edits'
+import type { Photo } from '../lib/photo'
+import { initialPhotoState, photoReducer, type PhotoState } from './photoReducer'
+
+function makePhoto(id: string): Photo {
+  return {
+    id,
+    name: `${id}.jpg`,
+    blob: new Blob(),
+    favorite: false,
+    edits: DEFAULT_EDITS,
+    createdAt: 0,
+  }
+}
+
+const loaded: PhotoState = photoReducer(initialPhotoState, {
+  type: 'LOADED',
+  photos: [makePhoto('a'), makePhoto('b'), makePhoto('c')],
+})
+
+describe('photoReducer', () => {
+  it('loads photos and marks state as loaded', () => {
+    expect(loaded.loaded).toBe(true)
+    expect(loaded.photos.map((p) => p.id)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('adds photos to the end', () => {
+    const next = photoReducer(loaded, { type: 'ADD', photos: [makePhoto('d')] })
+    expect(next.photos.map((p) => p.id)).toEqual(['a', 'b', 'c', 'd'])
+  })
+
+  it('deletes only the given ids', () => {
+    const next = photoReducer(loaded, { type: 'DELETE', ids: ['a', 'c'] })
+    expect(next.photos.map((p) => p.id)).toEqual(['b'])
+  })
+
+  it('sets favorite on several photos at once', () => {
+    const next = photoReducer(loaded, { type: 'SET_FAVORITE', ids: ['a', 'b'], favorite: true })
+    expect(next.photos.map((p) => p.favorite)).toEqual([true, true, false])
+  })
+
+  it('merges edit changes and keeps untouched photos identical', () => {
+    const next = photoReducer(loaded, {
+      type: 'UPDATE_EDITS',
+      ids: ['b'],
+      changes: { exposure: 1 },
+    })
+    expect(next.photos[1].edits.exposure).toBe(1)
+    expect(next.photos[1].edits.contrast).toBe(0)
+    // Same object identity = PhotoProvider knows not to re-save it.
+    expect(next.photos[0]).toBe(loaded.photos[0])
+    // The shared defaults must never be mutated.
+    expect(DEFAULT_EDITS.exposure).toBe(0)
+  })
+})
