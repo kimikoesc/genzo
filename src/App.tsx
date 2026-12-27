@@ -1,17 +1,12 @@
-import { BlobImage, Button } from './components/ui'
+import { Button } from './components/ui'
+import { LibraryView } from './features/library/LibraryView'
 import { UploadButton } from './features/library/UploadButton'
-import { UploadDropzone } from './features/library/UploadDropzone'
 import { useTheme } from './hooks/useTheme'
-import { usePhotos } from './state/photoContext'
 import styles from './App.module.scss'
 
-/**
- * Root component: app header plus the library area.
- * The simple thumbnail list below becomes the full PhotoGrid in step 5.
- */
+/** Root component: app header plus the current view (only the library for now). */
 function App() {
   const { theme, toggleTheme } = useTheme()
-  const { photos, loaded } = usePhotos()
 
   return (
     <div className={styles.app}>
@@ -23,17 +18,7 @@ function App() {
         </Button>
       </header>
 
-      <UploadDropzone>
-        {!loaded ? null : photos.length === 0 ? (
-          <p className={styles.empty}>Drag photos here or click "Upload photos" to get started.</p>
-        ) : (
-          <div className={styles.thumbnails}>
-            {photos.map((photo) => (
-              <BlobImage key={photo.id} blob={photo.blob} alt={photo.name} />
-            ))}
-          </div>
-        )}
-      </UploadDropzone>
+      <LibraryView />
     </div>
   )
 }
