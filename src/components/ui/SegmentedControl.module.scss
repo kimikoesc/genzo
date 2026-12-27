@@ -1,0 +1,30 @@
+@use '../../styles/variables' as *;
+
+.group {
+  display: flex;
+  padding: 2px;
+  border-radius: $radius-md;
+  background: var(--color-bg);
+}
+
+.option {
+  flex: 1;
+  height: 28px;
+  border: none;
+  border-radius: $radius-sm;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: $font-size-sm;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text);
+  }
+
+  // Styling off aria-pressed keeps the visual state and accessibility state in sync.
+  &[aria-pressed='true'] {
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+  }
+}
