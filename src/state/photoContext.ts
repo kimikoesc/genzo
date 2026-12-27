@@ -1,0 +1,22 @@
+import { createContext, useContext } from 'react'
+import type { Edits } from '../lib/edits'
+import type { Photo } from '../lib/photo'
+
+/** Everything components can read or do with photos. Provided by <PhotoProvider>. */
+export interface PhotoContextValue {
+  photos: Photo[]
+  loaded: boolean
+  addPhotos: (files: File[]) => void
+  deletePhotos: (ids: string[]) => void
+  setFavorite: (ids: string[], favorite: boolean) => void
+  updateEdits: (ids: string[], changes: Partial<Edits>) => void
+}
+
+export const PhotoContext = createContext<PhotoContextValue | null>(null)
+
+/** Access photo state and actions from any component inside <PhotoProvider>. */
+export function usePhotos(): PhotoContextValue {
+  const value = useContext(PhotoContext)
+  if (!value) throw new Error('usePhotos must be used inside <PhotoProvider>')
+  return value
+}
