@@ -3,6 +3,9 @@ import { applyGeometry } from './geometry'
 import { loadPixels } from './loadImage'
 import { applyEdits } from './pipeline/applyEdits'
 
+/** Longest side of stored thumbnails: sharp in the grid on high-DPI screens, tiny to decode. */
+export const THUMBNAIL_SIZE = 640
+
 /** JPEG quality for exports and thumbnails: visually lossless, much smaller than PNG. */
 const JPEG_QUALITY = 0.92
 

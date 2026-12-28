@@ -6,6 +6,12 @@ export interface Photo {
   name: string
   /** The original file. Never modified; edits are applied when rendering. */
   blob: Blob
+  /**
+   * Small JPEG of the original (no edits), made once after upload by
+   * PhotoProvider. The grid and filmstrip show this instead of decoding the
+   * full-size photo, which takes ~100 ms and ~100 MB of memory per 24 MP image.
+   */
+  thumbnail?: Blob
   /** Optional reference image for the "original vs inspiration" compare view. */
   inspirationBlob?: Blob
   favorite: boolean

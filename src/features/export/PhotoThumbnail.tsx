@@ -5,10 +5,8 @@ import type { Photo } from '../../lib/photo'
 import { isDefaultEdits } from '../../lib/render'
 import { renderInWorker } from '../../lib/renderClient'
 
-/** Thumbnails are rendered at this size: sharp in the grid, fast to make. */
-const THUMBNAIL_SIZE = 480
 /** Wait for edits to settle before re-rendering, so dragging a slider doesn't queue dozens of renders. */
-const RENDER_DELAY_MS = 400
+const RENDER_DELAY_MS = 200
 
 export interface PhotoThumbnailProps {
   photo: Photo
@@ -16,21 +14,23 @@ export interface PhotoThumbnailProps {
 }
 
 /**
- * A photo's thumbnail with its edits (crop, color...) applied. Shows the
- * original right away and swaps in the edited version once the worker has
- * rendered it; an unedited photo just shows the original.
+ * A photo's thumbnail with its edits (crop, color...) applied. Built from the
+ * small stored `photo.thumbnail`, never the full-size original, so a render
+ * takes milliseconds. Shows an empty box until the thumbnail exists (right
+ * after upload), and the unedited thumbnail until the edited one is ready.
  */
 export function PhotoThumbnail({ photo, className }: PhotoThumbnailProps) {
   const [rendered, setRendered] = useState<{ edits: Edits; blob: Blob } | null>(null)
-  const unedited = isDefaultEdits(photo.edits)
+  const { thumbnail, edits } = photo
+  const unedited = isDefaultEdits(edits)
 
   useEffect(() => {
-    if (unedited) return
+    if (unedited || !thumbnail) return
     let cancelled = false
     const timer = setTimeout(() => {
-      renderInWorker(photo.blob, photo.edits, THUMBNAIL_SIZE)
+      renderInWorker(thumbnail, edits)
         .then((blob) => {
-          if (!cancelled) setRendered({ edits: photo.edits, blob })
+          if (!cancelled) setRendered({ edits, blob })
         })
         .catch((error) => console.error('Thumbnail render failed', error))
     }, RENDER_DELAY_MS)
@@ -38,9 +38,10 @@ export function PhotoThumbnail({ photo, className }: PhotoThumbnailProps) {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [photo.blob, photo.edits, unedited])
+  }, [thumbnail, edits, unedited])
 
+  if (!thumbnail) return <div className={className} role="img" aria-label={photo.name} />
   // While a new render is pending, keep showing the previous one to avoid flicker.
-  const blob = unedited ? photo.blob : (rendered?.blob ?? photo.blob)
+  const blob = unedited ? thumbnail : (rendered?.blob ?? thumbnail)
   return <BlobImage blob={blob} alt={photo.name} className={className} draggable={false} />
 }
