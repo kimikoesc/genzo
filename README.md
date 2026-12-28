@@ -1,6 +1,31 @@
 # genzo
 
-A local-first photo editor built with React, TypeScript and SCSS. Photos never leave the browser.
+A local-first photo editor built with React, TypeScript and SCSS. Photos never leave the browser:
+they are stored in IndexedDB and every edit is computed on the device.
+
+## Features
+
+- **Library**: upload by button or drag and drop, filter favorites, multi-select (click, Shift,
+  Cmd/Ctrl) to delete, favorite, save or copy/paste/reset edits.
+- **Develop**: editing panels next to the photo, a filmstrip of all photos, zoom and pan.
+  - Crop (free or fixed aspect), rotate in 90° steps, straighten.
+  - White balance (temperature, tint), light (exposure, contrast, highlights, shadows, whites,
+    blacks), tone curve (RGB, red, green, blue), color (vibrance, saturation), HSL per color band,
+    clarity, vignette, grain.
+  - Compare original vs edited, or an inspiration image vs the edit, side by side.
+  - Preview background colors; light and dark theme.
+- **Export**: full-resolution JPEGs with all edits applied, rendered in a Web Worker.
+
+## Keyboard shortcuts
+
+| Key                    | Where    | Action                     |
+| ---------------------- | -------- | -------------------------- |
+| `G` / `D`              | Anywhere | Library / Develop          |
+| `Cmd/Ctrl+A`, `Esc`    | Library  | Select all / clear         |
+| `Delete` / `Backspace` | Library  | Delete selected (confirms) |
+| `Cmd/Ctrl+C` / `+V`    | Both     | Copy / paste edits         |
+| `\`                    | Develop  | Toggle before/after        |
+| `Esc`                  | Develop  | Leave crop mode            |
 
 ## Scripts
 
@@ -11,3 +36,81 @@ A local-first photo editor built with React, TypeScript and SCSS. Photos never l
 | `npm run lint`   | Run ESLint                     |
 | `npm run format` | Format all files with Prettier |
 | `npm test`       | Run unit tests with Vitest     |
+
+## Architecture
+
+```
+src/
+  components/ui/   Reusable, app-agnostic controls (Button, Slider, Panel, SegmentedControl...)
+  features/
+    library/       Grid, selection, upload
+    editor/        Develop view: preview, zoom, panels, crop, compare, filmstrip
+    export/        Full-res export and edited thumbnails
+  hooks/           Small generic hooks (stored state, theme, keyboard shortcuts)
+  lib/             Plain TypeScript, no React: data types, storage, geometry, image pipeline
+    pipeline/      The color pipeline and its stages
+  state/           Photo store: reducer + context + IndexedDB sync
+  styles/          theme.css (all colors), _variables.scss (sizes), global styles
+```
+
+The rule of thumb: **`lib/` knows nothing about React, and components contain no image math.**
+That keeps the pipeline unit-testable in Node and the components easy to read.
+
+### Data model
+
+A `Photo` is the original file `blob` plus an `edits` object (`lib/edits.ts`). Edits are plain,
+immutable JSON: sliders, crop rectangle, curve points. The original is never changed; every view
+is recomputed from `blob + edits`. That makes copy/paste (copy the object), reset (replace it
+with `DEFAULT_EDITS`) and persistence (store the object) trivial.
+
+### State
+
+`state/photoReducer.ts` is a pure reducer (unit tested) behind a React context. `PhotoProvider`
+loads photos from IndexedDB once and writes back only photos whose object changed since the last
+render. Edit-only changes are batched (500 ms), and pending edits are copied to localStorage when
+the page is hidden, because browsers may abort IndexedDB writes during unload.
+
+### Rendering pipeline
+
+```
+blob ──decode + downscale──▶ pixels ──applyGeometry──▶ framed ──applyEdits──▶ canvas / JPEG
+         (lib/loadImage)              (crop, rotate,             (color stages)
+                                       straighten)
+```
+
+`applyEdits` converts 8-bit pixels to 0–1 floats once, runs each stage in order, and converts
+back:
+
+`whiteBalance → light → toneCurve → color → hsl → clarity → vignette → grain`
+
+Each stage is a small function in `lib/pipeline/stages/` that skips itself when its sliders are
+at zero. Some techniques, all explained in code comments:
+
+- **Lookup tables** (`lut.ts`): per-pixel curves (light, tone curve) are precomputed into
+  1024-entry tables, so each pixel is an array lookup instead of math.
+- **Monotone cubic tone curve** (`curve.ts`): smooth through every point, never overshoots.
+- **HSL bands** use per-degree hue tables with smooth overlap between neighboring colors.
+- **Clarity** is local contrast: the difference from a fast box blur (`blur.ts`, running sums,
+  cost independent of radius), weighted toward midtones.
+
+### Performance
+
+- The editor works on a preview of at most 1600 px. Geometry is memoized, so color sliders
+  only rerun the color stages.
+- While a slider moves, an 800 px draft is drawn every frame; the full preview follows once the
+  edits are still for 150 ms.
+- Exports and thumbnails run the same pipeline at full or thumbnail size in a Web Worker
+  (`lib/render.worker.ts`), so the UI stays responsive.
+
+### Theming
+
+All colors are CSS variables in `styles/theme.css` (dark by default, light under
+`[data-theme='light']`). Components only reference variables, so a new theme is one block of
+variables. Sizes are rem-based tokens in `styles/_variables.scss`.
+
+## Limitations
+
+- No RAW support: browsers can't decode RAW files, so they are skipped on upload.
+- 8-bit in, 8-bit out. The pipeline is float internally but starts from the browser's 8-bit
+  decode.
+- No undo history yet.
