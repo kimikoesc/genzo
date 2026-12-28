@@ -58,6 +58,7 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
     deletePhotos: (ids) => dispatch({ type: 'DELETE', ids }),
     setFavorite: (ids, favorite) => dispatch({ type: 'SET_FAVORITE', ids, favorite }),
     updateEdits: (ids, changes) => dispatch({ type: 'UPDATE_EDITS', ids, changes }),
+    setInspiration: (id, blob) => dispatch({ type: 'SET_INSPIRATION', id, blob }),
   }
 
   return <PhotoContext.Provider value={value}>{children}</PhotoContext.Provider>

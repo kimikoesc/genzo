@@ -24,6 +24,8 @@ export type PhotoAction =
    * Nested fields like `hsl` are replaced whole, so pass the full object.
    */
   | { type: 'UPDATE_EDITS'; ids: string[]; changes: Partial<Edits> }
+  /** Sets or (with undefined) removes the reference photo used in the inspiration compare view. */
+  | { type: 'SET_INSPIRATION'; id: string; blob: Blob | undefined }
 
 export const initialPhotoState: PhotoState = { photos: [], loaded: false }
 
@@ -51,6 +53,14 @@ export function photoReducer(state: PhotoState, action: PhotoAction): PhotoState
         ...state,
         photos: state.photos.map((p) =>
           action.ids.includes(p.id) ? { ...p, edits: { ...p.edits, ...action.changes } } : p,
+        ),
+      }
+
+    case 'SET_INSPIRATION':
+      return {
+        ...state,
+        photos: state.photos.map((p) =>
+          p.id === action.id ? { ...p, inspirationBlob: action.blob } : p,
         ),
       }
   }
