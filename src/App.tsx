@@ -3,6 +3,7 @@ import { Button, SegmentedControl } from './components/ui'
 import { EditorView } from './features/editor/EditorView'
 import { LibraryView } from './features/library/LibraryView'
 import { UploadButton } from './features/library/UploadButton'
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
 import { useTheme } from './hooks/useTheme'
 import type { Edits } from './lib/edits'
 import type { EditsClipboard } from './lib/editsClipboard'
@@ -28,6 +29,9 @@ function App() {
   // Copied edits live here so Library and Develop share one clipboard.
   const [copiedEdits, setCopiedEdits] = useState<Edits | null>(null)
   const clipboard: EditsClipboard = { copied: copiedEdits, copy: setCopiedEdits }
+
+  // Lightroom's module keys: G = grid (Library), D = Develop.
+  useKeyboardShortcuts({ g: () => setView('library'), d: () => setView('develop') })
 
   const openInDevelop = (id: string) => {
     setActiveId(id)
@@ -60,6 +64,7 @@ function App() {
       {/* The library stays mounted while hidden, so its selection and filter survive tab switches. */}
       <div className={styles.view} hidden={view !== 'library'}>
         <LibraryView
+          active={view === 'library'}
           onActivatePhoto={setActiveId}
           onOpenPhoto={openInDevelop}
           clipboard={clipboard}
