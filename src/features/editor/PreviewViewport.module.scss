@@ -2,8 +2,10 @@
 
 .root {
   position: relative; // anchor for the floating zoom controls
-  width: 100%;
-  height: 100%;
+  flex: 1; // fill the canvas area...
+  align-self: stretch;
+  min-width: 0; // ...but never grow past it: only the inner viewport scrolls
+  min-height: 0;
 }
 
 .viewport {
