@@ -3,6 +3,7 @@ import type { Photo } from '../../lib/photo'
 import { usePhotos } from '../../state/photoContext'
 import { Filmstrip } from './Filmstrip'
 import { ColorPanel } from './panels/ColorPanel'
+import { EffectsPanel } from './panels/EffectsPanel'
 import { HslPanel } from './panels/HslPanel'
 import { LightPanel } from './panels/LightPanel'
 import { ToneCurvePanel } from './panels/ToneCurvePanel'
@@ -52,6 +53,7 @@ export function EditorView({ photo, onSelectPhoto }: EditorViewProps) {
         <ToneCurvePanel edits={photo.edits} onChange={handleChange} />
         <ColorPanel edits={photo.edits} onChange={handleChange} />
         <HslPanel edits={photo.edits} onChange={handleChange} />
+        <EffectsPanel edits={photo.edits} onChange={handleChange} />
       </aside>
 
       <div className={styles.filmstrip}>
