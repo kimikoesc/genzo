@@ -23,6 +23,9 @@
 }
 
 .label {
+  padding: $space-1 $space-2;
+  border-radius: $radius-sm;
+  background: var(--color-surface); // readable on any preview background
   color: var(--color-text-muted);
   font-size: $font-size-sm;
   text-transform: uppercase;
@@ -32,6 +35,8 @@
 .actions {
   display: flex;
   gap: $space-1;
+  border-radius: $radius-md;
+  background: var(--color-surface); // readable on any preview background
 }
 
 .stage {
