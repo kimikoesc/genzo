@@ -1,0 +1,22 @@
+// `container-type: size` lets the frame use cqw/cqh (percent of this box's width/height).
+.container {
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// As large as fits: full width, unless that would be taller than the box.
+.frame {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--aspect));
+  aspect-ratio: var(--aspect);
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

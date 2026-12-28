@@ -1,6 +1,11 @@
+import { useState } from 'react'
+import { lockedRatio, type AspectPreset } from '../../lib/crop'
 import type { Edits } from '../../lib/edits'
+import { rotatedSize } from '../../lib/geometry'
 import type { Photo } from '../../lib/photo'
 import { usePhotos } from '../../state/photoContext'
+import { CropPanel } from './crop/CropPanel'
+import { CropView } from './crop/CropView'
 import { Filmstrip } from './Filmstrip'
 import { ColorPanel } from './panels/ColorPanel'
 import { EffectsPanel } from './panels/EffectsPanel'
@@ -30,10 +35,27 @@ export function EditorView({ photo, onSelectPhoto }: EditorViewProps) {
   // Every panel reports changes for the open photo through this one function.
   const handleChange = (changes: Partial<Edits>) => updateEdits([photo.id], changes)
 
+  // Crop mode belongs to one photo: storing its id means picking another photo
+  // in the filmstrip leaves crop mode automatically, without an effect.
+  const [croppingId, setCroppingId] = useState<string | null>(null)
+  const cropping = croppingId === photo.id
+  const [aspect, setAspect] = useState<AspectPreset>('free')
+
+  const frame = pixels && rotatedSize(pixels.width, pixels.height, photo.edits.rotation)
+  const frameAspect = frame ? frame.width / frame.height : 1
+
   return (
     <div className={styles.editor}>
       <div className={styles.canvasArea}>
-        {pixels ? (
+        {pixels && cropping ? (
+          <CropView
+            pixels={pixels}
+            edits={photo.edits}
+            label={`Cropping ${photo.name}`}
+            onCropChange={(crop) => handleChange({ crop })}
+            ratio={lockedRatio(aspect, frameAspect)}
+          />
+        ) : pixels ? (
           // key: a new photo starts back at "Fit" zoom.
           <PreviewViewport
             key={photo.id}
@@ -48,6 +70,15 @@ export function EditorView({ photo, onSelectPhoto }: EditorViewProps) {
 
       <aside className={styles.sidebar} aria-label="Adjustments">
         <h2 className={styles.name}>{photo.name}</h2>
+        <CropPanel
+          edits={photo.edits}
+          onChange={handleChange}
+          cropping={cropping}
+          onCroppingChange={(on) => setCroppingId(on ? photo.id : null)}
+          aspect={aspect}
+          onAspectChange={setAspect}
+          frameAspect={frameAspect}
+        />
         <WhiteBalancePanel edits={photo.edits} onChange={handleChange} />
         <LightPanel edits={photo.edits} onChange={handleChange} />
         <ToneCurvePanel edits={photo.edits} onChange={handleChange} />
