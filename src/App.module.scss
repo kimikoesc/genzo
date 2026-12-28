@@ -20,23 +20,3 @@
   margin: 0;
   font-size: 18px;
 }
-
-.empty {
-  margin-top: 20vh;
-  color: var(--color-text-muted);
-  text-align: center;
-}
-
-.thumbnails {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: $space-2;
-  padding: $space-4;
-
-  img {
-    width: 100%;
-    aspect-ratio: 1;
-    object-fit: cover;
-    border-radius: $radius-sm;
-  }
-}
