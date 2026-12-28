@@ -1,17 +1,21 @@
 // Sizing tokens shared by all components. Colors are NOT here: they live in
 // theme.css as CSS variables so they can change at runtime with the theme.
 // Usage in a component: @use '../../styles/variables' as *;
+//
+// Sizes use rem (1rem = the root font size, 16px by default), so the whole UI
+// scales with the user's browser font setting. Only hairlines (1–2px borders and
+// outlines) stay in px: scaled, they turn blurry or round down to nothing.
 
-$radius-sm: 4px;
-$radius-md: 6px;
+$radius-sm: 0.25rem;
+$radius-md: 0.375rem;
 
-$space-1: 4px;
-$space-2: 8px;
-$space-3: 12px;
-$space-4: 16px;
+$space-1: 0.25rem;
+$space-2: 0.5rem;
+$space-3: 0.75rem;
+$space-4: 1rem;
 
-$font-size-sm: 12px;
-$font-size-md: 14px;
+$font-size-sm: 0.75rem;
+$font-size-md: 0.875rem;
 
-$control-height: 32px;
+$control-height: 2rem;
 $transition-fast: 120ms ease;

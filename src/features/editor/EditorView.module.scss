@@ -7,7 +7,7 @@
   display: grid;
   // minmax(0, 1fr) instead of 1fr: a plain 1fr track grows to fit its content,
   // so a zoomed-in photo would push the layout past the screen.
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) 18.75rem;
   grid-template-rows: minmax(0, 1fr) auto;
   grid-template-areas:
     'canvas    sidebar'
