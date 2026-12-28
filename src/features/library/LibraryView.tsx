@@ -1,5 +1,8 @@
 import { useState } from 'react'
+import { DEFAULT_EDITS } from '../../lib/edits'
+import { pastableEdits, type EditsClipboard } from '../../lib/editsClipboard'
 import { downloadBlob } from '../../lib/download'
+import { EditActions } from '../editor/EditActions'
 import { usePhotos } from '../../state/photoContext'
 import { LibraryToolbar, type LibraryFilter } from './LibraryToolbar'
 import { PhotoGrid } from './PhotoGrid'
@@ -16,10 +19,11 @@ export interface LibraryViewProps {
   onActivatePhoto: (id: string) => void
   /** A photo was double-clicked: open it in Develop right away. */
   onOpenPhoto: (id: string) => void
+  clipboard: EditsClipboard
 }
 
-export function LibraryView({ onActivatePhoto, onOpenPhoto }: LibraryViewProps) {
-  const { photos, loaded, deletePhotos, setFavorite } = usePhotos()
+export function LibraryView({ onActivatePhoto, onOpenPhoto, clipboard }: LibraryViewProps) {
+  const { photos, loaded, deletePhotos, setFavorite, updateEdits } = usePhotos()
   const [filter, setFilter] = useState<LibraryFilter>('all')
 
   const visiblePhotos = filter === 'favorites' ? photos.filter((p) => p.favorite) : photos
@@ -39,6 +43,17 @@ export function LibraryView({ onActivatePhoto, onOpenPhoto }: LibraryViewProps) 
     }
     deletePhotos(selection.selectedIds)
     selection.clear()
+  }
+
+  // Copy needs exactly one source photo; paste and reset apply to every selected photo.
+  const handleCopy = () => clipboard.copy(selectedPhotos[0].edits)
+  const handlePaste = () => {
+    if (clipboard.copied) updateEdits(selection.selectedIds, pastableEdits(clipboard.copied))
+  }
+  const handleReset = () => {
+    const count = selection.selectedIds.length
+    if (!window.confirm(`Reset all edits on ${count} photo${count === 1 ? '' : 's'}?`)) return
+    updateEdits(selection.selectedIds, DEFAULT_EDITS)
   }
 
   // shortcut: downloads the original files; switches to the edited export in step 17.
@@ -81,6 +96,16 @@ export function LibraryView({ onActivatePhoto, onOpenPhoto }: LibraryViewProps) 
         onFavorite={() => setFavorite(selection.selectedIds, !allSelectedAreFavorites)}
         onSave={handleSave}
         onDelete={handleDelete}
+        editActions={
+          <EditActions
+            onCopy={handleCopy}
+            onPaste={handlePaste}
+            onReset={handleReset}
+            canCopy={selectedPhotos.length === 1}
+            canPaste={clipboard.copied !== null && selectedPhotos.length > 0}
+            canReset={selectedPhotos.length > 0}
+          />
+        }
       />
       <UploadDropzone>{renderContent()}</UploadDropzone>
     </>

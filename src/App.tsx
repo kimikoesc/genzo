@@ -4,6 +4,8 @@ import { EditorView } from './features/editor/EditorView'
 import { LibraryView } from './features/library/LibraryView'
 import { UploadButton } from './features/library/UploadButton'
 import { useTheme } from './hooks/useTheme'
+import type { Edits } from './lib/edits'
+import type { EditsClipboard } from './lib/editsClipboard'
 import { usePhotos } from './state/photoContext'
 import styles from './App.module.scss'
 
@@ -22,6 +24,10 @@ function App() {
   const [activeId, setActiveId] = useState<string | null>(null)
   // Looked up every render, so deleting the active photo falls back to the first one.
   const activePhoto = photos.find((p) => p.id === activeId) ?? photos[0]
+
+  // Copied edits live here so Library and Develop share one clipboard.
+  const [copiedEdits, setCopiedEdits] = useState<Edits | null>(null)
+  const clipboard: EditsClipboard = { copied: copiedEdits, copy: setCopiedEdits }
 
   const openInDevelop = (id: string) => {
     setActiveId(id)
@@ -53,12 +59,16 @@ function App() {
 
       {/* The library stays mounted while hidden, so its selection and filter survive tab switches. */}
       <div className={styles.view} hidden={view !== 'library'}>
-        <LibraryView onActivatePhoto={setActiveId} onOpenPhoto={openInDevelop} />
+        <LibraryView
+          onActivatePhoto={setActiveId}
+          onOpenPhoto={openInDevelop}
+          clipboard={clipboard}
+        />
       </div>
 
       {view === 'develop' &&
         (activePhoto ? (
-          <EditorView photo={activePhoto} onSelectPhoto={setActiveId} />
+          <EditorView photo={activePhoto} onSelectPhoto={setActiveId} clipboard={clipboard} />
         ) : (
           <p className={styles.empty}>Upload photos in the Library to start developing.</p>
         ))}
