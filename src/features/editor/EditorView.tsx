@@ -5,6 +5,7 @@ import { Filmstrip } from './Filmstrip'
 import { ColorPanel } from './panels/ColorPanel'
 import { HslPanel } from './panels/HslPanel'
 import { LightPanel } from './panels/LightPanel'
+import { ToneCurvePanel } from './panels/ToneCurvePanel'
 import { WhiteBalancePanel } from './panels/WhiteBalancePanel'
 import { PreviewViewport } from './PreviewViewport'
 import { usePreviewPixels } from './usePreviewPixels'
@@ -48,6 +49,7 @@ export function EditorView({ photo, onSelectPhoto }: EditorViewProps) {
         <h2 className={styles.name}>{photo.name}</h2>
         <WhiteBalancePanel edits={photo.edits} onChange={handleChange} />
         <LightPanel edits={photo.edits} onChange={handleChange} />
+        <ToneCurvePanel edits={photo.edits} onChange={handleChange} />
         <ColorPanel edits={photo.edits} onChange={handleChange} />
         <HslPanel edits={photo.edits} onChange={handleChange} />
       </aside>

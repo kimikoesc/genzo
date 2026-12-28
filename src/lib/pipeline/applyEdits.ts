@@ -2,6 +2,7 @@ import type { Edits } from '../edits'
 import { color } from './stages/color'
 import { hsl } from './stages/hsl'
 import { light } from './stages/light'
+import { toneCurve } from './stages/toneCurve'
 import { whiteBalance } from './stages/whiteBalance'
 import type { FloatImage, PixelData, Stage } from './types'
 
@@ -14,7 +15,7 @@ import type { FloatImage, PixelData, Stage } from './types'
 const STAGES: Stage[] = [
   whiteBalance,
   light,
-  // toneCurve (step 11)
+  toneCurve,
   color,
   hsl,
   // clarity, vignette, grain (step 12)
