@@ -21,14 +21,14 @@ export function EditActions({
 }: EditActionsProps) {
   return (
     <div className={styles.actions} role="group" aria-label="Edits">
-      <Button variant="ghost" onClick={onCopy} disabled={!canCopy}>
+      <Button variant="ghost" onClick={onCopy} disabled={!canCopy} title="Copy edits (⌘C)">
         Copy edits
       </Button>
       <Button
         variant="ghost"
         onClick={onPaste}
         disabled={!canPaste}
-        title="Pastes everything except crop and rotation"
+        title="Paste edits, except crop and rotation (⌘V)"
       >
         Paste edits
       </Button>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
 import { DEFAULT_EDITS } from '../../lib/edits'
 import { pastableEdits, type EditsClipboard } from '../../lib/editsClipboard'
 import { EditActions } from '../editor/EditActions'
@@ -15,6 +16,8 @@ import styles from './LibraryView.module.scss'
  * connects the toolbar actions to the photo store.
  */
 export interface LibraryViewProps {
+  /** False while the Develop tab is showing; turns off the library's keyboard shortcuts. */
+  active: boolean
   /** A photo was clicked: it becomes the photo shown in Develop. */
   onActivatePhoto: (id: string) => void
   /** A photo was double-clicked: open it in Develop right away. */
@@ -22,7 +25,7 @@ export interface LibraryViewProps {
   clipboard: EditsClipboard
 }
 
-export function LibraryView({ onActivatePhoto, onOpenPhoto, clipboard }: LibraryViewProps) {
+export function LibraryView({ active, onActivatePhoto, onOpenPhoto, clipboard }: LibraryViewProps) {
   const { photos, loaded, deletePhotos, setFavorite, updateEdits } = usePhotos()
   const [filter, setFilter] = useState<LibraryFilter>('all')
 
@@ -58,6 +61,19 @@ export function LibraryView({ onActivatePhoto, onOpenPhoto, clipboard }: Library
 
   // Save = export the selected photos at full resolution, with their edits.
   const { exportPhotos, exporting, progressLabel } = useExport()
+
+  const hasSelection = selection.selectedIds.length > 0
+  useKeyboardShortcuts(
+    {
+      'mod+a': selection.selectAll,
+      escape: selection.clear,
+      delete: () => hasSelection && handleDelete(),
+      backspace: () => hasSelection && handleDelete(),
+      'mod+c': () => selectedPhotos.length === 1 && handleCopy(),
+      'mod+v': () => hasSelection && handlePaste(),
+    },
+    active,
+  )
 
   const renderContent = () => {
     if (!loaded) return null

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { lockedRatio, type AspectPreset } from '../../lib/crop'
+import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
 import { DEFAULT_EDITS, type Edits } from '../../lib/edits'
 import { pastableEdits, type EditsClipboard } from '../../lib/editsClipboard'
 import { rotatedSize } from '../../lib/geometry'
@@ -50,6 +51,18 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
   const [viewMode, setViewMode] = useState<'edited' | CompareMode>('edited')
   const previewBackground = usePreviewBackground()
   const { exportPhotos, exporting, progressLabel } = useExport()
+
+  const copyEdits = () => clipboard.copy(photo.edits)
+  const pasteEdits = () => {
+    if (clipboard.copied) handleChange(pastableEdits(clipboard.copied))
+  }
+  useKeyboardShortcuts({
+    // Lightroom's before/after key.
+    '\\': () => setViewMode((mode) => (mode === 'before-after' ? 'edited' : 'before-after')),
+    escape: () => setCroppingId(null),
+    'mod+c': copyEdits,
+    'mod+v': pasteEdits,
+  })
 
   const frame = pixels && rotatedSize(pixels.width, pixels.height, photo.edits.rotation)
   const frameAspect = frame ? frame.width / frame.height : 1
@@ -119,10 +132,8 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
             </Button>
           </div>
           <EditActions
-            onCopy={() => clipboard.copy(photo.edits)}
-            onPaste={() => {
-              if (clipboard.copied) handleChange(pastableEdits(clipboard.copied))
-            }}
+            onCopy={copyEdits}
+            onPaste={pasteEdits}
             onReset={() => handleChange(DEFAULT_EDITS)}
             canCopy
             canPaste={clipboard.copied !== null}
