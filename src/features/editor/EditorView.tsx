@@ -1,7 +1,9 @@
 import { Button } from '../../components/ui'
 import type { Photo } from '../../lib/photo'
+import type { Edits } from '../../lib/edits'
 import { usePhotos } from '../../state/photoContext'
 import { Filmstrip } from './Filmstrip'
+import { LightPanel } from './panels/LightPanel'
 import { PreviewCanvas } from './PreviewCanvas'
 import { usePreviewPixels } from './usePreviewPixels'
 import styles from './EditorView.module.scss'
@@ -17,8 +19,11 @@ export interface EditorViewProps {
  * adjustment panels on the right and a filmstrip at the bottom.
  */
 export function EditorView({ photo, onOpenPhoto, onBack }: EditorViewProps) {
-  const { photos } = usePhotos()
+  const { photos, updateEdits } = usePhotos()
   const pixels = usePreviewPixels(photo.blob)
+
+  // Every panel reports changes for the open photo through this one function.
+  const handleChange = (changes: Partial<Edits>) => updateEdits([photo.id], changes)
 
   return (
     <div className={styles.editor}>
@@ -37,8 +42,9 @@ export function EditorView({ photo, onOpenPhoto, onBack }: EditorViewProps) {
         )}
       </div>
 
-      {/* Adjustment panels (Light, Color, HSL...) are added here in the next steps. */}
-      <aside className={styles.sidebar} aria-label="Adjustments" />
+      <aside className={styles.sidebar} aria-label="Adjustments">
+        <LightPanel edits={photo.edits} onChange={handleChange} />
+      </aside>
 
       <div className={styles.filmstrip}>
         <Filmstrip photos={photos} currentId={photo.id} onSelect={onOpenPhoto} />
