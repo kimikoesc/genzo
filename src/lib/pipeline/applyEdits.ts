@@ -1,5 +1,6 @@
 import type { Edits } from '../edits'
 import { light } from './stages/light'
+import { whiteBalance } from './stages/whiteBalance'
 import type { FloatImage, PixelData, Stage } from './types'
 
 /**
@@ -9,7 +10,7 @@ import type { FloatImage, PixelData, Stage } from './types'
  * Each later step adds its stage to this list.
  */
 const STAGES: Stage[] = [
-  // whiteBalance (step 8)
+  whiteBalance,
   light,
   // toneCurve (step 11)
   // color (step 9)

@@ -3,6 +3,7 @@ import type { Photo } from '../../lib/photo'
 import { usePhotos } from '../../state/photoContext'
 import { Filmstrip } from './Filmstrip'
 import { LightPanel } from './panels/LightPanel'
+import { WhiteBalancePanel } from './panels/WhiteBalancePanel'
 import { PreviewViewport } from './PreviewViewport'
 import { usePreviewPixels } from './usePreviewPixels'
 import styles from './EditorView.module.scss'
@@ -43,6 +44,7 @@ export function EditorView({ photo, onSelectPhoto }: EditorViewProps) {
 
       <aside className={styles.sidebar} aria-label="Adjustments">
         <h2 className={styles.name}>{photo.name}</h2>
+        <WhiteBalancePanel edits={photo.edits} onChange={handleChange} />
         <LightPanel edits={photo.edits} onChange={handleChange} />
       </aside>
 
