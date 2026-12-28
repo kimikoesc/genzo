@@ -23,9 +23,20 @@
   overflow: hidden; // the photo never draws over the sidebar or filmstrip
 }
 
+// Three columns keep the view switch centered with the swatches on the right.
 .toolbar {
-  align-self: center;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+.viewSwitch {
+  grid-column: 2;
   width: 22rem;
+}
+
+.backgroundPicker {
+  justify-self: end;
 }
 
 // Fills the rest of the canvas area; every view inside sizes itself to it.
@@ -35,6 +46,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: $space-3;
+  border-radius: $radius-md;
 }
 
 .loading {

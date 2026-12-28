@@ -4,7 +4,7 @@ import { DEFAULT_EDITS, type Edits } from '../../lib/edits'
 import { pastableEdits, type EditsClipboard } from '../../lib/editsClipboard'
 import { rotatedSize } from '../../lib/geometry'
 import type { Photo } from '../../lib/photo'
-import { SegmentedControl } from '../../components/ui'
+import { SegmentedControl, SwatchPicker } from '../../components/ui'
 import { usePhotos } from '../../state/photoContext'
 import { CompareView, type CompareMode } from './compare/CompareView'
 import { CropPanel } from './crop/CropPanel'
@@ -18,6 +18,7 @@ import { LightPanel } from './panels/LightPanel'
 import { ToneCurvePanel } from './panels/ToneCurvePanel'
 import { WhiteBalancePanel } from './panels/WhiteBalancePanel'
 import { PreviewViewport } from './PreviewViewport'
+import { PREVIEW_BACKGROUNDS, usePreviewBackground } from './usePreviewBackground'
 import { usePreviewPixels } from './usePreviewPixels'
 import styles from './EditorView.module.scss'
 
@@ -46,6 +47,7 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
   const cropping = croppingId === photo.id
   const [aspect, setAspect] = useState<AspectPreset>('free')
   const [viewMode, setViewMode] = useState<'edited' | CompareMode>('edited')
+  const previewBackground = usePreviewBackground()
 
   const frame = pixels && rotatedSize(pixels.width, pixels.height, photo.edits.rotation)
   const frameAspect = frame ? frame.width / frame.height : 1
@@ -80,18 +82,30 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
     <div className={styles.editor}>
       <div className={styles.canvasArea}>
         <div className={styles.toolbar}>
-          <SegmentedControl
-            label="View"
-            value={viewMode}
-            onChange={setViewMode}
-            options={[
-              { value: 'edited', label: 'Edited' },
-              { value: 'before-after', label: 'Before / After' },
-              { value: 'inspiration', label: 'Inspiration' },
-            ]}
-          />
+          <div className={styles.viewSwitch}>
+            <SegmentedControl
+              label="View"
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { value: 'edited', label: 'Edited' },
+                { value: 'before-after', label: 'Before / After' },
+                { value: 'inspiration', label: 'Inspiration' },
+              ]}
+            />
+          </div>
+          <div className={styles.backgroundPicker}>
+            <SwatchPicker
+              label="Preview background"
+              swatches={PREVIEW_BACKGROUNDS}
+              value={previewBackground.background}
+              onChange={previewBackground.setBackground}
+            />
+          </div>
         </div>
-        <div className={styles.stage}>{renderStage()}</div>
+        <div className={styles.stage} style={{ background: previewBackground.color }}>
+          {renderStage()}
+        </div>
       </div>
 
       <aside className={styles.sidebar} aria-label="Adjustments">
