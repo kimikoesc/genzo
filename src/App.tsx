@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button } from './components/ui'
+import { Button, SegmentedControl } from './components/ui'
 import { EditorView } from './features/editor/EditorView'
 import { LibraryView } from './features/library/LibraryView'
 import { UploadButton } from './features/library/UploadButton'
@@ -7,36 +7,61 @@ import { useTheme } from './hooks/useTheme'
 import { usePhotos } from './state/photoContext'
 import styles from './App.module.scss'
 
-/** Root component: app header plus the current view (library or editor). */
+type View = 'library' | 'develop'
+
+/**
+ * Root component: header with Library / Develop tabs, then the current view.
+ * Like Lightroom, Develop always shows the "active" photo: the one last clicked
+ * in the library or the filmstrip (or the first photo if none was clicked yet).
+ */
 function App() {
   const { theme, toggleTheme } = useTheme()
   const { photos } = usePhotos()
 
-  // The photo open in the editor; null shows the library.
-  // shortcut: plain state instead of a router, so the browser back button and URLs don't change views.
-  const [editingId, setEditingId] = useState<string | null>(null)
-  // Looked up every render, so a deleted photo falls back to the library automatically.
-  const editingPhoto = photos.find((p) => p.id === editingId)
+  const [view, setView] = useState<View>('library')
+  const [activeId, setActiveId] = useState<string | null>(null)
+  // Looked up every render, so deleting the active photo falls back to the first one.
+  const activePhoto = photos.find((p) => p.id === activeId) ?? photos[0]
+
+  const openInDevelop = (id: string) => {
+    setActiveId(id)
+    setView('develop')
+  }
 
   return (
     <div className={styles.app}>
       <header className={styles.header}>
         <h1 className={styles.title}>genzo</h1>
-        <UploadButton />
-        <Button variant="ghost" onClick={toggleTheme}>
-          {theme === 'dark' ? 'Light' : 'Dark'} mode
-        </Button>
+        <div className={styles.tabs}>
+          <SegmentedControl
+            label="Module"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'library', label: 'Library' },
+              { value: 'develop', label: 'Develop' },
+            ]}
+          />
+        </div>
+        <div className={styles.actions}>
+          <UploadButton />
+          <Button variant="ghost" onClick={toggleTheme}>
+            {theme === 'dark' ? 'Light' : 'Dark'} mode
+          </Button>
+        </div>
       </header>
 
-      {editingPhoto ? (
-        <EditorView
-          photo={editingPhoto}
-          onOpenPhoto={setEditingId}
-          onBack={() => setEditingId(null)}
-        />
-      ) : (
-        <LibraryView onOpenPhoto={setEditingId} />
-      )}
+      {/* The library stays mounted while hidden, so its selection and filter survive tab switches. */}
+      <div className={styles.view} hidden={view !== 'library'}>
+        <LibraryView onActivatePhoto={setActiveId} onOpenPhoto={openInDevelop} />
+      </div>
+
+      {view === 'develop' &&
+        (activePhoto ? (
+          <EditorView photo={activePhoto} onSelectPhoto={setActiveId} />
+        ) : (
+          <p className={styles.empty}>Upload photos in the Library to start developing.</p>
+        ))}
     </div>
   )
 }

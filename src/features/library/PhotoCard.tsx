@@ -9,7 +9,7 @@ export interface PhotoCardProps {
   selected: boolean
   onSelect: (modifiers: ClickModifiers) => void
   onToggleFavorite: () => void
-  /** Opens the photo in the editor (double-click). */
+  /** Double-click shortcut: opens the photo in Develop. */
   onOpen: () => void
 }
 

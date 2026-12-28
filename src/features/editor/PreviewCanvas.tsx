@@ -1,8 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import type { Edits } from '../../lib/edits'
 import { applyEdits } from '../../lib/pipeline/applyEdits'
 import type { PixelData } from '../../lib/pipeline/types'
-import styles from './PreviewCanvas.module.scss'
 
 export interface PreviewCanvasProps {
   /** Original preview pixels; never modified. */
@@ -10,10 +9,13 @@ export interface PreviewCanvasProps {
   edits: Edits
   /** Accessible description of what the canvas shows. */
   label: string
+  /** Sizing comes from the parent (PreviewViewport handles fit and zoom). */
+  className?: string
+  style?: CSSProperties
 }
 
 /** Renders the photo with its edits applied. Re-renders whenever the edits change. */
-export function PreviewCanvas({ pixels, edits, label }: PreviewCanvasProps) {
+export function PreviewCanvas({ pixels, edits, label, className, style }: PreviewCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -33,5 +35,7 @@ export function PreviewCanvas({ pixels, edits, label }: PreviewCanvasProps) {
     return () => cancelAnimationFrame(frame)
   }, [pixels, edits])
 
-  return <canvas ref={canvasRef} className={styles.canvas} role="img" aria-label={label} />
+  return (
+    <canvas ref={canvasRef} className={className} style={style} role="img" aria-label={label} />
+  )
 }

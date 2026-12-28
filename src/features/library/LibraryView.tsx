@@ -11,7 +11,14 @@ import styles from './LibraryView.module.scss'
  * The photo library screen. Owns the filter and selection state and
  * connects the toolbar actions to the photo store.
  */
-export function LibraryView({ onOpenPhoto }: { onOpenPhoto: (id: string) => void }) {
+export interface LibraryViewProps {
+  /** A photo was clicked: it becomes the photo shown in Develop. */
+  onActivatePhoto: (id: string) => void
+  /** A photo was double-clicked: open it in Develop right away. */
+  onOpenPhoto: (id: string) => void
+}
+
+export function LibraryView({ onActivatePhoto, onOpenPhoto }: LibraryViewProps) {
   const { photos, loaded, deletePhotos, setFavorite } = usePhotos()
   const [filter, setFilter] = useState<LibraryFilter>('all')
 
@@ -51,7 +58,10 @@ export function LibraryView({ onOpenPhoto }: { onOpenPhoto: (id: string) => void
       <PhotoGrid
         photos={visiblePhotos}
         isSelected={selection.isSelected}
-        onSelect={selection.click}
+        onSelect={(id, modifiers) => {
+          selection.click(id, modifiers)
+          onActivatePhoto(id)
+        }}
         onToggleFavorite={(photo) => setFavorite([photo.id], !photo.favorite)}
         onOpen={onOpenPhoto}
       />
@@ -68,7 +78,6 @@ export function LibraryView({ onOpenPhoto }: { onOpenPhoto: (id: string) => void
         onFilterChange={handleFilterChange}
         onSelectAll={selection.selectAll}
         onClearSelection={selection.clear}
-        onEdit={() => onOpenPhoto(selection.selectedIds[0])}
         onFavorite={() => setFavorite(selection.selectedIds, !allSelectedAreFavorites)}
         onSave={handleSave}
         onDelete={handleDelete}
