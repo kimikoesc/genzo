@@ -66,4 +66,11 @@ describe('photoReducer', () => {
     })
     expect(removed.photos[0].inspirationBlob).toBeUndefined()
   })
+
+  it('sets the thumbnail of one photo only', () => {
+    const thumbnail = new Blob(['jpeg'])
+    const next = photoReducer(loaded, { type: 'SET_THUMBNAIL', id: 'b', thumbnail })
+    expect(next.photos[1].thumbnail).toBe(thumbnail)
+    expect(next.photos[0]).toBe(loaded.photos[0])
+  })
 })

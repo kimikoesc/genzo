@@ -26,6 +26,8 @@ export type PhotoAction =
   | { type: 'UPDATE_EDITS'; ids: string[]; changes: Partial<Edits> }
   /** Sets or (with undefined) removes the reference photo used in the inspiration compare view. */
   | { type: 'SET_INSPIRATION'; id: string; blob: Blob | undefined }
+  /** Stores the small preview image made after upload (see Photo.thumbnail). */
+  | { type: 'SET_THUMBNAIL'; id: string; thumbnail: Blob }
 
 export const initialPhotoState: PhotoState = { photos: [], loaded: false }
 
@@ -61,6 +63,14 @@ export function photoReducer(state: PhotoState, action: PhotoAction): PhotoState
         ...state,
         photos: state.photos.map((p) =>
           p.id === action.id ? { ...p, inspirationBlob: action.blob } : p,
+        ),
+      }
+
+    case 'SET_THUMBNAIL':
+      return {
+        ...state,
+        photos: state.photos.map((p) =>
+          p.id === action.id ? { ...p, thumbnail: action.thumbnail } : p,
         ),
       }
   }

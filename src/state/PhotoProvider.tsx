@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useReducer, useRef, type ReactNode } from 'react'
+import { DEFAULT_EDITS } from '../lib/edits'
 import { createPhoto, type Photo } from '../lib/photo'
+import { THUMBNAIL_SIZE } from '../lib/render'
+import { renderInWorker } from '../lib/renderClient'
 import * as storage from '../lib/storage'
 import { PhotoContext, type PhotoContextValue } from './photoContext'
 import { initialPhotoState, photoReducer } from './photoReducer'
@@ -75,7 +78,8 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
         before !== undefined &&
         before.blob === photo.blob &&
         before.inspirationBlob === photo.inspirationBlob &&
-        before.favorite === photo.favorite
+        before.favorite === photo.favorite &&
+        before.thumbnail === photo.thumbnail
       if (!onlyEditsChanged) saveNow = true
     }
     for (const photo of previous) {
@@ -110,6 +114,21 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
       flush()
     }
   }, [flush])
+
+  // 4. Make a thumbnail for every photo that has none: new uploads, and photos
+  //    saved before thumbnails existed. The render worker handles them one at
+  //    a time in the background; each is saved with its photo.
+  const thumbnailsInProgress = useRef(new Set<string>())
+  useEffect(() => {
+    for (const photo of state.photos) {
+      if (photo.thumbnail || thumbnailsInProgress.current.has(photo.id)) continue
+      thumbnailsInProgress.current.add(photo.id)
+      renderInWorker(photo.blob, DEFAULT_EDITS, THUMBNAIL_SIZE)
+        .then((thumbnail) => dispatch({ type: 'SET_THUMBNAIL', id: photo.id, thumbnail }))
+        .catch((error) => console.error(`Could not make a thumbnail for ${photo.name}`, error))
+        .finally(() => thumbnailsInProgress.current.delete(photo.id))
+    }
+  }, [state.photos])
 
   const value: PhotoContextValue = {
     photos: state.photos,

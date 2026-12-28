@@ -57,20 +57,27 @@ export const vignette: Stage = (image, edits) => {
   const centerY = (height - 1) / 2
 
   for (let y = 0; y < height; y++) {
+    const dy = centerY ? (y - centerY) / centerY : 0
     for (let x = 0; x < width; x++) {
       // Distance from center, scaled so each corner is exactly 1 (an ellipse matching the frame).
       const dx = centerX ? (x - centerX) / centerX : 0
-      const dy = centerY ? (y - centerY) / centerY : 0
       const distance = Math.sqrt(dx * dx + dy * dy) / Math.SQRT2
-      const t = Math.min(Math.max((distance - VIGNETTE_START) / (1 - VIGNETTE_START), 0), 1)
-      const falloff = t * t * (3 - 2 * t) // smoothstep: no visible ring where it starts
+      if (distance <= VIGNETTE_START) continue // the center is untouched
+      const t = Math.min((distance - VIGNETTE_START) / (1 - VIGNETTE_START), 1)
+      const strength = amount * t * t * (3 - 2 * t) // smoothstep: no visible ring where it starts
 
       const i = (y * width + x) * 3
-      for (let c = i; c < i + 3; c++) {
-        data[c] =
-          amount < 0
-            ? data[c] * (1 + amount * falloff) // toward black
-            : data[c] + (1 - data[c]) * amount * falloff // toward white
+      if (strength < 0) {
+        // Toward black: scale all channels down.
+        const scale = 1 + strength
+        data[i] *= scale
+        data[i + 1] *= scale
+        data[i + 2] *= scale
+      } else {
+        // Toward white: move each channel part of the way to 1.
+        data[i] += (1 - data[i]) * strength
+        data[i + 1] += (1 - data[i + 1]) * strength
+        data[i + 2] += (1 - data[i + 2]) * strength
       }
     }
   }
