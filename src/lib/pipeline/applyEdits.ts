@@ -1,5 +1,6 @@
 import type { Edits } from '../edits'
 import { color } from './stages/color'
+import { clarity, grain, vignette } from './stages/effects'
 import { hsl } from './stages/hsl'
 import { light } from './stages/light'
 import { toneCurve } from './stages/toneCurve'
@@ -10,16 +11,8 @@ import type { FloatImage, PixelData, Stage } from './types'
  * The adjustment stages, run in this order (same order as Lightroom).
  * Order matters: e.g. white balance must come before saturation changes.
  * Crop and rotate are not here: they run earlier, while drawing to the canvas.
- * Each later step adds its stage to this list.
  */
-const STAGES: Stage[] = [
-  whiteBalance,
-  light,
-  toneCurve,
-  color,
-  hsl,
-  // clarity, vignette, grain (step 12)
-]
+const STAGES: Stage[] = [whiteBalance, light, toneCurve, color, hsl, clarity, vignette, grain]
 
 /** Converts 8-bit RGBA to 0–1 float RGB. Alpha is dropped: photos are opaque. */
 export function toFloatImage({ data, width, height }: PixelData): FloatImage {
