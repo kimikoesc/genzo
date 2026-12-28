@@ -11,7 +11,7 @@ import styles from './LibraryView.module.scss'
  * The photo library screen. Owns the filter and selection state and
  * connects the toolbar actions to the photo store.
  */
-export function LibraryView() {
+export function LibraryView({ onOpenPhoto }: { onOpenPhoto: (id: string) => void }) {
   const { photos, loaded, deletePhotos, setFavorite } = usePhotos()
   const [filter, setFilter] = useState<LibraryFilter>('all')
 
@@ -53,6 +53,7 @@ export function LibraryView() {
         isSelected={selection.isSelected}
         onSelect={selection.click}
         onToggleFavorite={(photo) => setFavorite([photo.id], !photo.favorite)}
+        onOpen={onOpenPhoto}
       />
     )
   }
@@ -67,6 +68,7 @@ export function LibraryView() {
         onFilterChange={handleFilterChange}
         onSelectAll={selection.selectAll}
         onClearSelection={selection.clear}
+        onEdit={() => onOpenPhoto(selection.selectedIds[0])}
         onFavorite={() => setFavorite(selection.selectedIds, !allSelectedAreFavorites)}
         onSave={handleSave}
         onDelete={handleDelete}
