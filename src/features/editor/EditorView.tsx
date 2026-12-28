@@ -3,6 +3,7 @@ import type { Photo } from '../../lib/photo'
 import { usePhotos } from '../../state/photoContext'
 import { Filmstrip } from './Filmstrip'
 import { ColorPanel } from './panels/ColorPanel'
+import { HslPanel } from './panels/HslPanel'
 import { LightPanel } from './panels/LightPanel'
 import { WhiteBalancePanel } from './panels/WhiteBalancePanel'
 import { PreviewViewport } from './PreviewViewport'
@@ -48,6 +49,7 @@ export function EditorView({ photo, onSelectPhoto }: EditorViewProps) {
         <WhiteBalancePanel edits={photo.edits} onChange={handleChange} />
         <LightPanel edits={photo.edits} onChange={handleChange} />
         <ColorPanel edits={photo.edits} onChange={handleChange} />
+        <HslPanel edits={photo.edits} onChange={handleChange} />
       </aside>
 
       <div className={styles.filmstrip}>
