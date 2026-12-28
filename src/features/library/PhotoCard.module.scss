@@ -1,0 +1,56 @@
+@use '../../styles/variables' as *;
+
+.card {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: $radius-sm;
+  background: var(--color-surface);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.selected {
+  outline-color: var(--color-accent);
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.checkbox,
+.favorite {
+  position: absolute;
+  top: $space-1;
+  opacity: 0;
+  transition: opacity $transition-fast;
+}
+
+.checkbox {
+  left: $space-2;
+  top: $space-2;
+}
+
+.favorite {
+  right: $space-1;
+  background: color-mix(in srgb, var(--color-bg) 60%, transparent);
+}
+
+// Controls appear on hover or keyboard focus, and stay visible when they carry state.
+.card:hover,
+.card:focus-within,
+.selected {
+  .checkbox,
+  .favorite {
+    opacity: 1;
+  }
+}
+
+.favorite[aria-pressed='true'] {
+  opacity: 1;
+}
