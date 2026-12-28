@@ -22,3 +22,24 @@ export async function loadPixels(blob: Blob, maxSize = PREVIEW_MAX_SIZE): Promis
 
   return ctx.getImageData(0, 0, width, height)
 }
+
+/**
+ * Returns a scaled-down copy of `pixels` with the longest side at most
+ * `maxSize` (or the same pixels if already small enough).
+ */
+export function scalePixels(pixels: PixelData, maxSize: number): PixelData {
+  const scale = maxSize / Math.max(pixels.width, pixels.height)
+  if (scale >= 1) return pixels
+
+  const source = new OffscreenCanvas(pixels.width, pixels.height)
+  source
+    .getContext('2d')!
+    .putImageData(new ImageData(pixels.data, pixels.width, pixels.height), 0, 0)
+
+  const width = Math.max(1, Math.round(pixels.width * scale))
+  const height = Math.max(1, Math.round(pixels.height * scale))
+  const target = new OffscreenCanvas(width, height)
+  const ctx = target.getContext('2d')!
+  ctx.drawImage(source, 0, 0, width, height)
+  return ctx.getImageData(0, 0, width, height)
+}
