@@ -3,7 +3,9 @@ import { lockedRatio, type AspectPreset } from '../../lib/crop'
 import type { Edits } from '../../lib/edits'
 import { rotatedSize } from '../../lib/geometry'
 import type { Photo } from '../../lib/photo'
+import { SegmentedControl } from '../../components/ui'
 import { usePhotos } from '../../state/photoContext'
+import { CompareView, type CompareMode } from './compare/CompareView'
 import { CropPanel } from './crop/CropPanel'
 import { CropView } from './crop/CropView'
 import { Filmstrip } from './Filmstrip'
@@ -40,32 +42,53 @@ export function EditorView({ photo, onSelectPhoto }: EditorViewProps) {
   const [croppingId, setCroppingId] = useState<string | null>(null)
   const cropping = croppingId === photo.id
   const [aspect, setAspect] = useState<AspectPreset>('free')
+  const [viewMode, setViewMode] = useState<'edited' | CompareMode>('edited')
 
   const frame = pixels && rotatedSize(pixels.width, pixels.height, photo.edits.rotation)
   const frameAspect = frame ? frame.width / frame.height : 1
 
+  /** What the main area shows: crop mode wins, then the chosen compare mode, else the zoomable preview. */
+  const renderStage = () => {
+    if (!pixels) return <p className={styles.loading}>Loading…</p>
+    if (cropping) {
+      return (
+        <CropView
+          pixels={pixels}
+          edits={photo.edits}
+          label={`Cropping ${photo.name}`}
+          onCropChange={(crop) => handleChange({ crop })}
+          ratio={lockedRatio(aspect, frameAspect)}
+        />
+      )
+    }
+    if (viewMode !== 'edited') return <CompareView photo={photo} pixels={pixels} mode={viewMode} />
+    return (
+      // key: a new photo starts back at "Fit" zoom.
+      <PreviewViewport
+        key={photo.id}
+        pixels={pixels}
+        edits={photo.edits}
+        label={`Edited ${photo.name}`}
+      />
+    )
+  }
+
   return (
     <div className={styles.editor}>
       <div className={styles.canvasArea}>
-        {pixels && cropping ? (
-          <CropView
-            pixels={pixels}
-            edits={photo.edits}
-            label={`Cropping ${photo.name}`}
-            onCropChange={(crop) => handleChange({ crop })}
-            ratio={lockedRatio(aspect, frameAspect)}
+        <div className={styles.toolbar}>
+          <SegmentedControl
+            label="View"
+            value={viewMode}
+            onChange={setViewMode}
+            options={[
+              { value: 'edited', label: 'Edited' },
+              { value: 'before-after', label: 'Before / After' },
+              { value: 'inspiration', label: 'Inspiration' },
+            ]}
           />
-        ) : pixels ? (
-          // key: a new photo starts back at "Fit" zoom.
-          <PreviewViewport
-            key={photo.id}
-            pixels={pixels}
-            edits={photo.edits}
-            label={`Edited ${photo.name}`}
-          />
-        ) : (
-          <p className={styles.loading}>Loading…</p>
-        )}
+        </div>
+        <div className={styles.stage}>{renderStage()}</div>
       </div>
 
       <aside className={styles.sidebar} aria-label="Adjustments">

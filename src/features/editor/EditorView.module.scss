@@ -17,10 +17,24 @@
 .canvasArea {
   grid-area: canvas;
   display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  padding: $space-3 $space-4 $space-4;
+  overflow: hidden; // the photo never draws over the sidebar or filmstrip
+}
+
+.toolbar {
+  align-self: center;
+  width: 22rem;
+}
+
+// Fills the rest of the canvas area; every view inside sizes itself to it.
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
   align-items: center;
   justify-content: center;
-  padding: $space-4;
-  overflow: hidden; // the photo never draws over the sidebar or filmstrip
 }
 
 .loading {
