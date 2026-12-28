@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { DEFAULT_EDITS } from '../../lib/edits'
 import { pastableEdits, type EditsClipboard } from '../../lib/editsClipboard'
-import { downloadBlob } from '../../lib/download'
 import { EditActions } from '../editor/EditActions'
+import { useExport } from '../export/useExport'
 import { usePhotos } from '../../state/photoContext'
 import { LibraryToolbar, type LibraryFilter } from './LibraryToolbar'
 import { PhotoGrid } from './PhotoGrid'
@@ -56,8 +56,8 @@ export function LibraryView({ onActivatePhoto, onOpenPhoto, clipboard }: Library
     updateEdits(selection.selectedIds, DEFAULT_EDITS)
   }
 
-  // shortcut: downloads the original files; switches to the edited export in step 17.
-  const handleSave = () => selectedPhotos.forEach((p) => downloadBlob(p.blob, p.name))
+  // Save = export the selected photos at full resolution, with their edits.
+  const { exportPhotos, exporting, progressLabel } = useExport()
 
   const renderContent = () => {
     if (!loaded) return null
@@ -94,7 +94,9 @@ export function LibraryView({ onActivatePhoto, onOpenPhoto, clipboard }: Library
         onSelectAll={selection.selectAll}
         onClearSelection={selection.clear}
         onFavorite={() => setFavorite(selection.selectedIds, !allSelectedAreFavorites)}
-        onSave={handleSave}
+        onSave={() => exportPhotos(selectedPhotos)}
+        saving={exporting}
+        saveLabel={progressLabel}
         onDelete={handleDelete}
         editActions={
           <EditActions

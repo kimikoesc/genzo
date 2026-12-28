@@ -69,7 +69,15 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2;
+}
+
 .name {
+  min-width: 0; // allow the ellipsis instead of pushing the Export button out
   margin: 0;
   overflow: hidden;
   color: var(--color-text-muted);

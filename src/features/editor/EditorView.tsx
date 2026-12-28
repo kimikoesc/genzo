@@ -4,11 +4,12 @@ import { DEFAULT_EDITS, type Edits } from '../../lib/edits'
 import { pastableEdits, type EditsClipboard } from '../../lib/editsClipboard'
 import { rotatedSize } from '../../lib/geometry'
 import type { Photo } from '../../lib/photo'
-import { SegmentedControl, SwatchPicker } from '../../components/ui'
+import { Button, SegmentedControl, SwatchPicker } from '../../components/ui'
 import { usePhotos } from '../../state/photoContext'
 import { CompareView, type CompareMode } from './compare/CompareView'
 import { CropPanel } from './crop/CropPanel'
 import { EditActions } from './EditActions'
+import { useExport } from '../export/useExport'
 import { CropView } from './crop/CropView'
 import { Filmstrip } from './Filmstrip'
 import { ColorPanel } from './panels/ColorPanel'
@@ -48,6 +49,7 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
   const [aspect, setAspect] = useState<AspectPreset>('free')
   const [viewMode, setViewMode] = useState<'edited' | CompareMode>('edited')
   const previewBackground = usePreviewBackground()
+  const { exportPhotos, exporting, progressLabel } = useExport()
 
   const frame = pixels && rotatedSize(pixels.width, pixels.height, photo.edits.rotation)
   const frameAspect = frame ? frame.width / frame.height : 1
@@ -110,7 +112,12 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
 
       <aside className={styles.sidebar} aria-label="Adjustments">
         <div className={styles.sidebarHeader}>
-          <h2 className={styles.name}>{photo.name}</h2>
+          <div className={styles.titleRow}>
+            <h2 className={styles.name}>{photo.name}</h2>
+            <Button variant="primary" onClick={() => exportPhotos([photo])} disabled={exporting}>
+              {progressLabel ?? 'Export'}
+            </Button>
+          </div>
           <EditActions
             onCopy={() => clipboard.copy(photo.edits)}
             onPaste={() => {

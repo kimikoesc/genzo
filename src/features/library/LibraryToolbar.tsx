@@ -15,6 +15,9 @@ export interface LibraryToolbarProps {
   onClearSelection: () => void
   onFavorite: () => void
   onSave: () => void
+  /** True while an export runs: Save is disabled and shows `saveLabel`. */
+  saving: boolean
+  saveLabel: string | null
   onDelete: () => void
   /** Copy / paste / reset edits buttons, passed in already wired to the selection. */
   editActions: ReactNode
@@ -31,6 +34,8 @@ export function LibraryToolbar({
   onClearSelection,
   onFavorite,
   onSave,
+  saving,
+  saveLabel,
   onDelete,
   editActions,
 }: LibraryToolbarProps) {
@@ -66,8 +71,8 @@ export function LibraryToolbar({
         <Button onClick={onFavorite} disabled={nothingSelected}>
           {allSelectedAreFavorites && !nothingSelected ? '☆ Unfavorite' : '★ Favorite'}
         </Button>
-        <Button onClick={onSave} disabled={nothingSelected}>
-          Save
+        <Button onClick={onSave} disabled={nothingSelected || saving}>
+          {saveLabel ?? 'Save'}
         </Button>
         <Button variant="danger" onClick={onDelete} disabled={nothingSelected}>
           Delete
