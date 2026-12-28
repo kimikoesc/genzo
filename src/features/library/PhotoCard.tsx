@@ -9,10 +9,12 @@ export interface PhotoCardProps {
   selected: boolean
   onSelect: (modifiers: ClickModifiers) => void
   onToggleFavorite: () => void
+  /** Opens the photo in the editor (double-click). */
+  onOpen: () => void
 }
 
 /** One thumbnail in the grid, with a select checkbox and a favorite star. */
-export function PhotoCard({ photo, selected, onSelect, onToggleFavorite }: PhotoCardProps) {
+export function PhotoCard({ photo, selected, onSelect, onToggleFavorite, onOpen }: PhotoCardProps) {
   const handleClick = (e: MouseEvent) =>
     onSelect({ range: e.shiftKey, toggle: e.metaKey || e.ctrlKey })
 
@@ -24,6 +26,7 @@ export function PhotoCard({ photo, selected, onSelect, onToggleFavorite }: Photo
     <div
       className={[styles.card, selected && styles.selected].filter(Boolean).join(' ')}
       onClick={handleClick}
+      onDoubleClick={onOpen}
     >
       <BlobImage blob={photo.blob} alt={photo.name} className={styles.image} draggable={false} />
 

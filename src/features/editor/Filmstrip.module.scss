@@ -1,0 +1,38 @@
+@use '../../styles/variables' as *;
+
+.filmstrip {
+  display: flex;
+  gap: $space-2;
+  padding: $space-2 $space-4;
+  overflow-x: auto;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.item {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: $radius-sm;
+  background: none;
+  cursor: pointer;
+  opacity: 0.6;
+
+  &:hover {
+    opacity: 1;
+  }
+
+  &[aria-current='true'] {
+    border-color: var(--color-accent);
+    opacity: 1;
+  }
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
