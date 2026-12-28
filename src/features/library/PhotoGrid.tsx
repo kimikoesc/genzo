@@ -8,10 +8,17 @@ export interface PhotoGridProps {
   isSelected: (id: string) => boolean
   onSelect: (id: string, modifiers: ClickModifiers) => void
   onToggleFavorite: (photo: Photo) => void
+  onOpen: (id: string) => void
 }
 
 /** Responsive grid of photo thumbnails. Fits as many columns as the width allows. */
-export function PhotoGrid({ photos, isSelected, onSelect, onToggleFavorite }: PhotoGridProps) {
+export function PhotoGrid({
+  photos,
+  isSelected,
+  onSelect,
+  onToggleFavorite,
+  onOpen,
+}: PhotoGridProps) {
   return (
     <div className={styles.grid}>
       {photos.map((photo) => (
@@ -21,6 +28,7 @@ export function PhotoGrid({ photos, isSelected, onSelect, onToggleFavorite }: Ph
           selected={isSelected(photo.id)}
           onSelect={(modifiers) => onSelect(photo.id, modifiers)}
           onToggleFavorite={() => onToggleFavorite(photo)}
+          onOpen={() => onOpen(photo.id)}
         />
       ))}
     </div>
