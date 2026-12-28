@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { lockedRatio, type AspectPreset } from '../../lib/crop'
-import type { Edits } from '../../lib/edits'
+import { DEFAULT_EDITS, type Edits } from '../../lib/edits'
+import { pastableEdits, type EditsClipboard } from '../../lib/editsClipboard'
 import { rotatedSize } from '../../lib/geometry'
 import type { Photo } from '../../lib/photo'
 import { SegmentedControl } from '../../components/ui'
 import { usePhotos } from '../../state/photoContext'
 import { CompareView, type CompareMode } from './compare/CompareView'
 import { CropPanel } from './crop/CropPanel'
+import { EditActions } from './EditActions'
 import { CropView } from './crop/CropView'
 import { Filmstrip } from './Filmstrip'
 import { ColorPanel } from './panels/ColorPanel'
@@ -24,13 +26,14 @@ export interface EditorViewProps {
   photo: Photo
   /** Called when another photo is picked in the filmstrip. */
   onSelectPhoto: (id: string) => void
+  clipboard: EditsClipboard
 }
 
 /**
  * The Develop screen: photo preview in the middle, adjustment panels on the
  * right and a filmstrip carousel of all photos at the bottom.
  */
-export function EditorView({ photo, onSelectPhoto }: EditorViewProps) {
+export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps) {
   const { photos, updateEdits } = usePhotos()
   const pixels = usePreviewPixels(photo.blob)
 
@@ -92,7 +95,19 @@ export function EditorView({ photo, onSelectPhoto }: EditorViewProps) {
       </div>
 
       <aside className={styles.sidebar} aria-label="Adjustments">
-        <h2 className={styles.name}>{photo.name}</h2>
+        <div className={styles.sidebarHeader}>
+          <h2 className={styles.name}>{photo.name}</h2>
+          <EditActions
+            onCopy={() => clipboard.copy(photo.edits)}
+            onPaste={() => {
+              if (clipboard.copied) handleChange(pastableEdits(clipboard.copied))
+            }}
+            onReset={() => handleChange(DEFAULT_EDITS)}
+            canCopy
+            canPaste={clipboard.copied !== null}
+            canReset
+          />
+        </div>
         <CropPanel
           edits={photo.edits}
           onChange={handleChange}

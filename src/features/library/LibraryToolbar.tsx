@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Button, SegmentedControl } from '../../components/ui'
 import styles from './LibraryToolbar.module.scss'
 
@@ -15,6 +16,8 @@ export interface LibraryToolbarProps {
   onFavorite: () => void
   onSave: () => void
   onDelete: () => void
+  /** Copy / paste / reset edits buttons, passed in already wired to the selection. */
+  editActions: ReactNode
 }
 
 /** Bar above the grid: filter, selection count, and actions for the selected photos. */
@@ -29,6 +32,7 @@ export function LibraryToolbar({
   onFavorite,
   onSave,
   onDelete,
+  editActions,
 }: LibraryToolbarProps) {
   const nothingSelected = selectedCount === 0
 
@@ -58,6 +62,7 @@ export function LibraryToolbar({
       </Button>
 
       <div className={styles.actions}>
+        {editActions}
         <Button onClick={onFavorite} disabled={nothingSelected}>
           {allSelectedAreFavorites && !nothingSelected ? '☆ Unfavorite' : '★ Favorite'}
         </Button>
