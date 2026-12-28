@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react'
-import { BlobImage, Checkbox, IconButton } from '../../components/ui'
+import { Checkbox, IconButton } from '../../components/ui'
 import type { Photo } from '../../lib/photo'
+import { PhotoThumbnail } from '../export/PhotoThumbnail'
 import type { ClickModifiers } from './selection'
 import styles from './PhotoCard.module.scss'
 
@@ -28,7 +29,7 @@ export function PhotoCard({ photo, selected, onSelect, onToggleFavorite, onOpen 
       onClick={handleClick}
       onDoubleClick={onOpen}
     >
-      <BlobImage blob={photo.blob} alt={photo.name} className={styles.image} draggable={false} />
+      <PhotoThumbnail photo={photo} className={styles.image} />
 
       <span className={styles.checkbox} onClick={stop}>
         <Checkbox

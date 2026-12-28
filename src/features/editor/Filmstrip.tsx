@@ -1,5 +1,5 @@
-import { BlobImage } from '../../components/ui'
 import type { Photo } from '../../lib/photo'
+import { PhotoThumbnail } from '../export/PhotoThumbnail'
 import styles from './Filmstrip.module.scss'
 
 export interface FilmstripProps {
@@ -20,7 +20,7 @@ export function Filmstrip({ photos, currentId, onSelect }: FilmstripProps) {
           aria-current={photo.id === currentId}
           onClick={() => onSelect(photo.id)}
         >
-          <BlobImage blob={photo.blob} alt={photo.name} className={styles.image} />
+          <PhotoThumbnail photo={photo} className={styles.image} />
         </button>
       ))}
     </nav>
