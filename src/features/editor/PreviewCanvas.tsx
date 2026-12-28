@@ -1,5 +1,6 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, type CSSProperties } from 'react'
 import type { Edits } from '../../lib/edits'
+import { applyGeometry } from '../../lib/geometry'
 import { applyEdits } from '../../lib/pipeline/applyEdits'
 import type { PixelData } from '../../lib/pipeline/types'
 
@@ -18,6 +19,14 @@ export interface PreviewCanvasProps {
 export function PreviewCanvas({ pixels, edits, label, className, style }: PreviewCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
+  // Crop and rotation only change when their own controls move, so cache the
+  // result instead of redrawing the geometry on every color slider tick.
+  const { crop, rotation, straighten } = edits
+  const framed = useMemo(
+    () => applyGeometry(pixels, { crop, rotation, straighten }),
+    [pixels, crop, rotation, straighten],
+  )
+
   useEffect(() => {
     // Render on the next animation frame. If the edits change again before then
     // (fast slider drag), the cleanup cancels this frame, so we only ever render
@@ -25,7 +34,7 @@ export function PreviewCanvas({ pixels, edits, label, className, style }: Previe
     const frame = requestAnimationFrame(() => {
       const canvas = canvasRef.current
       if (!canvas) return
-      const result = applyEdits(pixels, edits)
+      const result = applyEdits(framed, edits)
       canvas.width = result.width
       canvas.height = result.height
       canvas
@@ -33,7 +42,7 @@ export function PreviewCanvas({ pixels, edits, label, className, style }: Previe
         ?.putImageData(new ImageData(result.data, result.width, result.height), 0, 0)
     })
     return () => cancelAnimationFrame(frame)
-  }, [pixels, edits])
+  }, [framed, edits])
 
   return (
     <canvas ref={canvasRef} className={className} style={style} role="img" aria-label={label} />

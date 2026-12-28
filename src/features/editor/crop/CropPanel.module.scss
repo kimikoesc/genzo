@@ -1,0 +1,11 @@
+@use '../../../styles/variables' as *;
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: $space-1;
+}
+
+.reset {
+  margin-left: auto;
+}

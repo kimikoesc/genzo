@@ -1,0 +1,78 @@
+@use '../../../styles/variables' as *;
+
+$handle-size: 0.875rem;
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden; // clips the dimming shadow to the photo
+  touch-action: none;
+}
+
+.box {
+  position: absolute;
+  border: 1px solid #fff;
+  cursor: move;
+  // A huge shadow around the box dims everything outside the crop.
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 55%);
+  // Rule-of-thirds guide lines.
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(33.33% - 0.5px),
+      rgb(255 255 255 / 40%) 0,
+      transparent calc(33.33% + 0.5px)
+    ),
+    linear-gradient(
+      to right,
+      transparent calc(66.66% - 0.5px),
+      rgb(255 255 255 / 40%) 0,
+      transparent calc(66.66% + 0.5px)
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(33.33% - 0.5px),
+      rgb(255 255 255 / 40%) 0,
+      transparent calc(33.33% + 0.5px)
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(66.66% - 0.5px),
+      rgb(255 255 255 / 40%) 0,
+      transparent calc(66.66% + 0.5px)
+    );
+}
+
+.handle {
+  position: absolute;
+  width: $handle-size;
+  height: $handle-size;
+  border: 2px solid #fff;
+  background: rgb(0 0 0 / 40%);
+}
+
+// Handles sit just inside the box corners, so they stay visible and grabbable
+// even when the box touches the photo's edge (the overlay clips anything outside).
+.nw {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+
+.ne {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+
+.sw {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}
+
+.se {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
