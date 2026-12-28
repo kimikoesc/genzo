@@ -12,8 +12,6 @@ export interface LibraryToolbarProps {
   onFilterChange: (filter: LibraryFilter) => void
   onSelectAll: () => void
   onClearSelection: () => void
-  /** Opens the editor; enabled only when exactly one photo is selected. */
-  onEdit: () => void
   onFavorite: () => void
   onSave: () => void
   onDelete: () => void
@@ -28,7 +26,6 @@ export function LibraryToolbar({
   onFilterChange,
   onSelectAll,
   onClearSelection,
-  onEdit,
   onFavorite,
   onSave,
   onDelete,
@@ -61,9 +58,6 @@ export function LibraryToolbar({
       </Button>
 
       <div className={styles.actions}>
-        <Button variant="primary" onClick={onEdit} disabled={selectedCount !== 1}>
-          Edit
-        </Button>
         <Button onClick={onFavorite} disabled={nothingSelected}>
           {allSelectedAreFavorites && !nothingSelected ? '☆ Unfavorite' : '★ Favorite'}
         </Button>
