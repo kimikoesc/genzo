@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react'
 import type { Edits } from '../../lib/edits'
 import { applyGeometry } from '../../lib/geometry'
-import { scalePixels } from '../../lib/loadImage'
-import { applyEdits } from '../../lib/pipeline/applyEdits'
 import type { PixelData } from '../../lib/pipeline/types'
+import { PreviewRenderer } from '../../lib/previewClient'
 
 /** Longest side of the quick draft drawn while a slider is moving (~1/4 of the pixels). */
 const DRAFT_SIZE = 800
@@ -24,12 +23,15 @@ export interface PreviewCanvasProps {
 /**
  * Renders the photo with its edits applied. Re-renders whenever the edits change.
  *
- * Two-step rendering keeps sliders smooth: every change first draws a small
- * draft (fast, slightly soft), and once the edits stop changing for SETTLE_MS
- * the full-size render replaces it. Lightroom does the same while dragging.
+ * The color pipeline runs in a Web Worker (see lib/previewClient.ts), so the
+ * page stays responsive while it works. Two-step rendering keeps sliders
+ * smooth: every change first asks for a small draft (fast, slightly soft),
+ * and once the edits stop changing for SETTLE_MS the full-size render
+ * replaces it. Lightroom does the same while dragging.
  */
 export function PreviewCanvas({ pixels, edits, label, className, style }: PreviewCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const rendererRef = useRef<PreviewRenderer | null>(null)
 
   // Crop and rotation only change when their own controls move, so cache the
   // result instead of redrawing the geometry on every color slider tick.
@@ -38,26 +40,36 @@ export function PreviewCanvas({ pixels, edits, label, className, style }: Previe
     () => applyGeometry(pixels, { crop, rotation, straighten }),
     [pixels, crop, rotation, straighten],
   )
-  const draft = useMemo(() => scalePixels(framed, DRAFT_SIZE), [framed])
+  const framedRef = useRef(framed)
 
+  // 1. One worker per canvas, for as long as the canvas is shown.
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-
-    // Draft on the next animation frame; a newer change cancels it (see cleanup).
-    const frame = requestAnimationFrame(() => draw(canvas, applyEdits(draft, edits), framed))
-    // Full quality once nothing has changed for a moment. Skipped when the
-    // photo is already small enough that the draft *is* full quality.
-    const timer =
-      draft === framed
-        ? undefined
-        : setTimeout(() => draw(canvas, applyEdits(framed, edits), framed), SETTLE_MS)
-
+    const renderer = new PreviewRenderer((result) => {
+      if (canvasRef.current) draw(canvasRef.current, result, framedRef.current)
+    })
+    rendererRef.current = renderer
     return () => {
-      cancelAnimationFrame(frame)
-      clearTimeout(timer)
+      renderer.dispose()
+      rendererRef.current = null
     }
-  }, [framed, draft, edits])
+  }, [])
+
+  // 2. Send the worker new pixels when the photo, crop or rotation changes.
+  useEffect(() => {
+    framedRef.current = framed
+    rendererRef.current?.setSource(framed, DRAFT_SIZE)
+  }, [framed])
+
+  // 3. Render: a draft right away, full quality once the edits stop changing.
+  useEffect(() => {
+    const renderer = rendererRef.current
+    if (!renderer) return
+    renderer.render(edits, true)
+    // Skipped when the photo is already small enough that the draft *is* full quality.
+    if (Math.max(framed.width, framed.height) <= DRAFT_SIZE) return
+    const timer = setTimeout(() => renderer.render(edits, false), SETTLE_MS)
+    return () => clearTimeout(timer)
+  }, [framed, edits])
 
   return (
     <canvas ref={canvasRef} className={className} style={style} role="img" aria-label={label} />

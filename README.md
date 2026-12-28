@@ -95,12 +95,18 @@ at zero. Some techniques, all explained in code comments:
 
 ### Performance
 
-- The editor works on a preview of at most 1600 px. Geometry is memoized, so color sliders
-  only rerun the color stages.
-- While a slider moves, an 800 px draft is drawn every frame; the full preview follows once the
-  edits are still for 150 ms.
-- Exports and thumbnails run the same pipeline at full or thumbnail size in a Web Worker
-  (`lib/render.worker.ts`), so the UI stays responsive.
+- The editor works on a preview of at most 1600 px, and the last few decoded previews stay in
+  memory. Geometry is memoized, so color sliders only rerun the color stages.
+- White balance, light and tone curve only depend on each channel's own value, and the 8-bit
+  input has 256 values per channel. They run once on a 256-step ramp to build one exact lookup
+  table, applied while converting to floats: one pass instead of four.
+- The preview renders in a Web Worker (`lib/preview.worker.ts`), so the page never freezes.
+  Requests are "latest wins": while a render runs only the newest request waits, so a fast
+  slider drag never builds a queue. Each change first renders an 800 px draft; the full preview
+  follows once the edits are still for 150 ms.
+- Each photo gets a 640 px thumbnail, made once and stored with it, so the library and
+  filmstrip never decode full-size originals.
+- Exports and thumbnails run the same pipeline in a second worker (`lib/render.worker.ts`).
 
 ### Theming
 
