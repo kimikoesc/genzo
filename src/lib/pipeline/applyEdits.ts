@@ -1,5 +1,6 @@
 import type { Edits } from '../edits'
 import { color } from './stages/color'
+import { colorNoiseReduction, noiseReduction, sharpening } from './stages/detail'
 import { clarity, grain, vignette } from './stages/effects'
 import { hsl } from './stages/hsl'
 import { light } from './stages/light'
@@ -22,9 +23,12 @@ export const STAGES: Stage[] = [
   whiteBalance,
   light,
   toneCurve,
+  noiseReduction, // before color and contrast changes make the noise stronger
+  colorNoiseReduction,
   color,
   hsl,
   clarity,
+  sharpening, // after the look is set, but before grain, which shouldn't be sharpened
   vignette,
   grain,
 ]

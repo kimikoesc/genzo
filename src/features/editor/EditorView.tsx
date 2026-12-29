@@ -20,6 +20,7 @@ import { useExport } from '../export/useExport'
 import { CropView } from './crop/CropView'
 import { Filmstrip } from './Filmstrip'
 import { ColorPanel } from './panels/ColorPanel'
+import { DetailPanel } from './panels/DetailPanel'
 import { EffectsPanel } from './panels/EffectsPanel'
 import { HslPanel } from './panels/HslPanel'
 import { LightPanel } from './panels/LightPanel'
@@ -211,6 +212,7 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
         <ToneCurvePanel edits={photo.edits} onChange={handleChange} />
         <ColorPanel edits={photo.edits} onChange={handleChange} />
         <HslPanel edits={photo.edits} onChange={handleChange} />
+        <DetailPanel edits={photo.edits} onChange={handleChange} />
         <EffectsPanel edits={photo.edits} onChange={handleChange} />
       </aside>
 
