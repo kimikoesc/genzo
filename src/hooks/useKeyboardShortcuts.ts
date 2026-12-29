@@ -24,6 +24,12 @@ function isTyping(target: EventTarget | null): boolean {
   )
 }
 
+/** Sliders, text fields and menus use the arrow keys themselves (e.g. to nudge a slider). */
+function usesArrowKeys(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  return target.matches('input, select, textarea, [role="slider"]')
+}
+
 /**
  * Runs the matching action when a shortcut is pressed anywhere on the page.
  * @param enabled false turns the shortcuts off, e.g. for a hidden view.
@@ -33,6 +39,7 @@ export function useKeyboardShortcuts(shortcuts: Shortcuts, enabled = true) {
     if (!enabled) return
     const handleKeyDown = (event: KeyboardEvent) => {
       if (isTyping(event.target)) return
+      if (event.key.startsWith('Arrow') && usesArrowKeys(event.target)) return
       const action = shortcuts[comboOf(event)]
       if (!action) return
       event.preventDefault() // e.g. stop Cmd+A from selecting the page text

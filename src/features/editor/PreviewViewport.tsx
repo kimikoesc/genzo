@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { Button, IconButton } from '../../components/ui'
 import type { Edits } from '../../lib/edits'
+import { framedSize } from '../../lib/geometry'
 import type { PixelData } from '../../lib/pipeline/types'
 import { PreviewCanvas } from './PreviewCanvas'
 import styles from './PreviewViewport.module.scss'
@@ -12,6 +13,12 @@ import styles from './PreviewViewport.module.scss'
 type Zoom = 'fit' | number
 
 const ZOOM_STEP = 1.25
+/**
+ * How much one pixel of wheel movement zooms. A mouse wheel notch is ~100 px
+ * (one ZOOM_STEP); a trackpad pinch sends many small events, so zooming in
+ * proportion to the distance makes both feel natural.
+ */
+const WHEEL_ZOOM_SPEED = 0.0025
 const MIN_ZOOM = 0.1
 const MAX_ZOOM = 8
 const clampZoom = (zoom: number) => Math.min(Math.max(zoom, MIN_ZOOM), MAX_ZOOM)
@@ -31,6 +38,10 @@ export interface PreviewViewportProps {
 export function PreviewViewport({ pixels, edits, label }: PreviewViewportProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState<Zoom>('fit')
+  // The canvas shows the cropped/rotated image, so size it from that, not from
+  // the uncropped preview (that would stretch the photo).
+  const { crop, rotation, straighten } = edits
+  const size = framedSize(pixels.width, pixels.height, { crop, rotation, straighten })
 
   // Point of the photo at the center of the view (0–1 of the scrollable size),
   // saved before a zoom and restored after, so zooming doesn't jump to a corner.
@@ -58,8 +69,8 @@ export function PreviewViewport({ pixels, edits, label }: PreviewViewportProps) 
   const fitScale = useCallback(() => {
     const v = viewportRef.current
     if (!v) return 1
-    return Math.min(1, v.clientWidth / pixels.width, v.clientHeight / pixels.height)
-  }, [pixels])
+    return Math.min(1, v.clientWidth / size.width, v.clientHeight / size.height)
+  }, [size.width, size.height])
 
   const zoomBy = useCallback(
     (factor: number) => {
@@ -82,7 +93,10 @@ export function PreviewViewport({ pixels, edits, label }: PreviewViewportProps) 
     const handleWheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return
       e.preventDefault()
-      zoomBy(e.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP)
+      const pixelsScrolled = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 16 : e.deltaY
+      // Capped at one ZOOM_STEP per event, so a fast mouse wheel can't jump too far.
+      const factor = Math.exp(-pixelsScrolled * WHEEL_ZOOM_SPEED)
+      zoomBy(Math.min(Math.max(factor, 1 / ZOOM_STEP), ZOOM_STEP))
     }
     v.addEventListener('wheel', handleWheel, { passive: false })
     return () => v.removeEventListener('wheel', handleWheel)
@@ -127,7 +141,7 @@ export function PreviewViewport({ pixels, edits, label }: PreviewViewportProps) 
           edits={edits}
           label={label}
           className={isFit ? styles.fit : styles.canvas}
-          style={isFit ? undefined : { width: pixels.width * zoom, height: pixels.height * zoom }}
+          style={isFit ? undefined : { width: size.width * zoom, height: size.height * zoom }}
         />
       </div>
 

@@ -24,6 +24,7 @@ they are stored in IndexedDB and every edit is computed on the device.
 | `Cmd/Ctrl+A`, `Esc`    | Library  | Select all / clear         |
 | `Delete` / `Backspace` | Library  | Delete selected (confirms) |
 | `Cmd/Ctrl+C` / `+V`    | Both     | Copy / paste edits         |
+| `←` / `→`              | Develop  | Previous / next photo      |
 | `\`                    | Develop  | Toggle before/after        |
 | `Esc`                  | Develop  | Leave crop mode            |
 

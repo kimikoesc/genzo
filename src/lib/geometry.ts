@@ -37,6 +37,18 @@ const isIdentity = ({ crop, rotation, straighten }: GeometryEdits) =>
  * 0–1 units of the rotated frame, so the same edits work at any resolution.
  * Uses canvas transforms, so the browser does the resampling.
  */
+/**
+ * Size of the image after crop and rotation, without rendering it. The
+ * preview viewport needs it to size the canvas before the worker has drawn.
+ */
+export function framedSize(width: number, height: number, geometry: GeometryEdits) {
+  const frame = rotatedSize(width, height, geometry.rotation)
+  return {
+    width: Math.max(1, Math.round(geometry.crop.width * frame.width)),
+    height: Math.max(1, Math.round(geometry.crop.height * frame.height)),
+  }
+}
+
 export function applyGeometry(source: PixelData, geometry: GeometryEdits): PixelData {
   if (isIdentity(geometry)) return source
   const { crop, rotation, straighten } = geometry
@@ -47,8 +59,7 @@ export function applyGeometry(source: PixelData, geometry: GeometryEdits): Pixel
     .putImageData(new ImageData(source.data, source.width, source.height), 0, 0)
 
   const frame = rotatedSize(source.width, source.height, rotation)
-  const outWidth = Math.max(1, Math.round(crop.width * frame.width))
-  const outHeight = Math.max(1, Math.round(crop.height * frame.height))
+  const { width: outWidth, height: outHeight } = framedSize(source.width, source.height, geometry)
   const scale = straightenScale(frame.width, frame.height, straighten)
 
   const out = new OffscreenCanvas(outWidth, outHeight)
