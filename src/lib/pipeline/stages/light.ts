@@ -27,6 +27,20 @@ function hump(x: number, center: number, width: number): number {
 const MAX_SHIFT = 0.12
 const RANGE_WIDTH = 0.25
 
+/** Where highlight recovery starts compressing: values above it are squeezed toward white. */
+const RECOVERY_KNEE = 0.75
+
+/**
+ * A soft shoulder: values up to the knee are unchanged, and everything above
+ * it, however bright, is squeezed smoothly into the space below 1. RAW files
+ * keep values brighter than white (see raw.ts); this brings them back into view.
+ */
+function rollOff(v: number): number {
+  if (v <= RECOVERY_KNEE) return v
+  const room = 1 - RECOVERY_KNEE
+  return RECOVERY_KNEE + room * (1 - Math.exp(-(v - RECOVERY_KNEE) / room))
+}
+
 /** Builds the light tone curve for the given edits. Exported for unit tests. */
 export function lightCurve(edits: Edits): (x: number) => number {
   const { exposure, contrast, highlights, shadows, whites, blacks } = edits
@@ -45,6 +59,9 @@ export function lightCurve(edits: Edits): (x: number) => number {
     const sCurve = clamped * clamped * (3 - 2 * clamped)
     v += contrastAmount * (sCurve - clamped)
 
+    // Negative highlights also recover detail above white, blending toward the shoulder.
+    if (highlights < 0) v += (-highlights / 100) * (rollOff(v) - v)
+
     // Each tonal-range slider nudges values only inside its own range.
     v += (blacks / 100) * MAX_SHIFT * hump(v, 0, RANGE_WIDTH)
     v += (shadows / 100) * MAX_SHIFT * hump(v, 0.25, RANGE_WIDTH)
@@ -59,7 +76,12 @@ export const light: Stage = (image, edits) => {
   // Skip the work entirely when no light slider has been moved.
   if (!exposure && !contrast && !highlights && !shadows && !whites && !blacks) return
 
-  const lut = buildLut(lightCurve(edits))
+  const curve = lightCurve(edits)
+  const lut = buildLut(curve)
   const { data } = image
-  for (let i = 0; i < data.length; i++) data[i] = lookup(lut, data[i])
+  // The table covers 0–1. Values above white (only RAW highlights, so few)
+  // use the curve directly instead of being clipped by the table.
+  for (let i = 0; i < data.length; i++) {
+    data[i] = data[i] > 1 ? curve(data[i]) : lookup(lut, data[i])
+  }
 }

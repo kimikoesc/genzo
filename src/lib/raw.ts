@@ -4,9 +4,20 @@ import type { FloatImage } from './pipeline/types'
  * Decodes a camera RAW file (CR2, NEF, ARW, DNG...) with LibRaw, compiled to
  * WebAssembly (the libraw-wasm package runs it in its own Web Worker).
  *
- * Output: sRGB colors with the camera's white balance, as 0–1 floats from
+ * Output: sRGB colors with the camera's white balance, as floats from
  * LibRaw's 16-bit output. That's 65,536 levels per channel instead of JPEG's
  * 256, which is what lets shadows and highlights be pushed without banding.
+ *
+ * Tone: LibRaw's 16-bit output here is linear light (libraw-wasm ignores the
+ * `gamm` option), and it is used as is rather than sRGB-encoded. That gives a
+ * camera-like contrast: on a Sony ARW test file it matched the camera's own
+ * embedded JPEG (median brightness 77 vs 84), where true sRGB encoding looked
+ * flat and far too bright (147).
+ *
+ * Highlights are kept: LibRaw's auto-brighten would clip the brightest values
+ * to white, so we turn it off and do the same brightening ourselves
+ * (brightnessScale) without clipping. The brightest values end up above 1,
+ * so lowering Exposure or Highlights can bring back detail in a bright sky.
  *
  * @param halfSize decode at half width and height: ~4x faster. Enough for
  *   previews and thumbnails; exports use the full size.
@@ -19,18 +30,59 @@ export async function decodeRaw(blob: Blob, halfSize: boolean): Promise<FloatIma
     await raw.open(new Uint8Array(await blob.arrayBuffer()), {
       halfSize,
       useCameraWb: true, // white balance as shot; the editor's sliders adjust from there
-      outputColor: 1, // sRGB, like JPEGs, so the editing stages behave the same
+      outputColor: 1, // sRGB primaries, like JPEGs, so the editing stages behave the same
       outputBps: 16,
-      gamm: [1 / 2.4, 12.92], // sRGB tone curve: values come out gamma-encoded like a JPEG
+      noAutoBright: true, // brightened below instead, without clipping
+      highlight: 2, // "blend": where only some color channels clipped, avoid pink/cyan highlights
     })
     const image = await raw.imageData()
     if (!image || image.colors !== 3) throw new Error('Unsupported RAW file')
+    if (!(image.data instanceof Uint16Array)) throw new Error('Expected 16-bit RAW output')
 
-    const max = image.bits === 16 ? 65535 : 255
-    const data = new Float32Array(image.width * image.height * 3)
-    for (let i = 0; i < data.length; i++) data[i] = image.data[i] / max
+    const data = toFloats(image.data, brightnessScale(image.data))
     return { data, width: image.width, height: image.height }
   } finally {
     raw.dispose() // ends LibRaw's worker and frees its memory
   }
+}
+
+/**
+ * Share of the brightest pixels that end up at or above white. LibRaw's own
+ * auto-brighten uses 1%, but counted against the full sensor size even when
+ * decoding at half size (as previews do), which in practice made it 4%. 4%
+ * keeps the brightness the editor has always shown, now for exports too.
+ */
+const CLIPPED_SHARE = 0.04
+/** At most 4 stops brighter, so a nearly black frame doesn't turn into noise. */
+const MAX_SCALE = 16
+
+/**
+ * How much to brighten, like LibRaw's auto-brighten: for each color channel
+ * find the level that only the brightest CLIPPED_SHARE of pixels exceed, and
+ * scale the highest of those to white. `values` are interleaved RGB.
+ */
+export function brightnessScale(values: Uint16Array): number {
+  const pixels = values.length / 3
+  let white = 1
+  for (let channel = 0; channel < 3; channel++) {
+    const counts = new Uint32Array(65536)
+    for (let i = channel; i < values.length; i += 3) counts[values[i]]++
+    // Walk down from the top until CLIPPED_SHARE of the pixels are above us.
+    let above = 0
+    let level = 65535
+    while (level > 0 && above + counts[level] <= pixels * CLIPPED_SHARE) above += counts[level--]
+    white = Math.max(white, level)
+  }
+  return Math.min(Math.max(65535 / white, 1), MAX_SCALE)
+}
+
+/**
+ * 16-bit values to floats where 1 is white, multiplied by `scale`. Nothing
+ * is clipped: the brightest values simply end up above 1.
+ */
+export function toFloats(values: Uint16Array, scale: number): Float32Array {
+  const out = new Float32Array(values.length)
+  const factor = scale / 65535
+  for (let i = 0; i < values.length; i++) out[i] = values[i] * factor
+  return out
 }
