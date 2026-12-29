@@ -9,6 +9,8 @@ import { rotatedSize } from '../../lib/geometry'
 import type { Photo } from '../../lib/photo'
 import { Button, SegmentedControl, SwatchPicker } from '../../components/ui'
 import { usePhotos } from '../../state/photoContext'
+import type { Presets } from '../../hooks/usePresets'
+import { PresetsPanel } from '../presets/PresetsPanel'
 import { CompareView, type CompareMode } from './compare/CompareView'
 import { Histogram } from './Histogram'
 import { CropPanel } from './crop/CropPanel'
@@ -34,13 +36,14 @@ export interface EditorViewProps {
   /** Called when another photo is picked in the filmstrip. */
   onSelectPhoto: (id: string) => void
   clipboard: EditsClipboard
+  presets: Presets
 }
 
 /**
  * The Develop screen: photo preview in the middle, adjustment panels on the
  * right and a filmstrip carousel of all photos at the bottom.
  */
-export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps) {
+export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorViewProps) {
   const { photos, updateEdits, undo, redo, canUndo, canRedo } = usePhotos()
   const { pixels, failed } = usePreviewPixels(photo.blob)
 
@@ -189,6 +192,11 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
             canReset
           />
         </div>
+        <PresetsPanel
+          {...presets}
+          edits={photo.edits}
+          onApply={(preset) => handleChange(preset.edits)}
+        />
         <CropPanel
           edits={photo.edits}
           onChange={handleChange}

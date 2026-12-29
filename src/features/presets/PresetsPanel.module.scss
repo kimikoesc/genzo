@@ -1,0 +1,48 @@
+@use '../../styles/variables' as *;
+
+.empty {
+  margin: 0;
+  font-size: $font-size-sm;
+  color: var(--color-text-muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+}
+
+.apply {
+  flex: 1;
+  justify-content: flex-start;
+}
+
+.save {
+  display: flex;
+  gap: $space-2;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  height: $control-height;
+  padding: 0 $space-2;
+  border: 1px solid var(--color-border);
+  border-radius: $radius-md;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: $font-size-md;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 1px;
+  }
+}
