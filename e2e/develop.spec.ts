@@ -1,0 +1,73 @@
+import { expect, test, type Page } from '@playwright/test'
+import {
+  canvasStats,
+  expectBrightness,
+  expectThumbnail,
+  openInDevelop,
+  uploadPhotos,
+} from './helpers.ts'
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+  await uploadPhotos(page, [
+    { name: 'gray.jpg', width: 1200, height: 800, color: '#808080' },
+    { name: 'green.jpg', width: 900, height: 600, color: '#40a040' },
+  ])
+  await expectThumbnail(page, 'green.jpg')
+  await openInDevelop(page, 'gray.jpg')
+})
+
+const preview = (page: Page, name = 'gray.jpg') => page.getByRole('img', { name: `Edited ${name}` })
+const photoName = (page: Page) =>
+  page.getByRole('complementary', { name: 'Adjustments' }).getByRole('heading')
+
+test('exposure brightens the preview; undo and redo step through it', async ({ page }) => {
+  await expectBrightness(preview(page), (b) => b > 120 && b < 136)
+  await page.getByLabel('Exposure').fill('1')
+  await expectBrightness(preview(page), (b) => b > 150)
+
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(page.getByLabel('Exposure')).toHaveValue('0')
+  await expectBrightness(preview(page), (b) => b < 136)
+
+  await page.keyboard.press('ControlOrMeta+Shift+z')
+  await expect(page.getByLabel('Exposure')).toHaveValue('1')
+})
+
+test('arrow keys move between photos', async ({ page }) => {
+  await expect(photoName(page)).toHaveText('gray.jpg')
+  await page.keyboard.press('ArrowRight')
+  await expect(photoName(page)).toHaveText('green.jpg')
+  await page.keyboard.press('ArrowLeft')
+  await expect(photoName(page)).toHaveText('gray.jpg')
+})
+
+test('a square crop stays square when zoomed to 100%', async ({ page }) => {
+  await page.getByRole('button', { name: 'Crop', exact: true }).click()
+  await page
+    .getByRole('group', { name: 'Aspect ratio' })
+    .getByRole('button', { name: '1:1' })
+    .click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('group', { name: 'Zoom' }).getByRole('button', { name: '1:1' }).click()
+
+  await expect.poll(async () => (await canvasStats(preview(page))).width).toBe(800)
+  const stats = await canvasStats(preview(page))
+  expect([stats.shownWidth, stats.shownHeight]).toEqual([800, 800])
+})
+
+test('before / after panes zoom together', async ({ page }) => {
+  await page.getByRole('button', { name: 'Before / After' }).click()
+  await page.getByRole('group', { name: 'Zoom' }).getByRole('button', { name: '1:1' }).click()
+  for (const label of ['Original gray.jpg', 'Edited gray.jpg']) {
+    await expect
+      .poll(async () => (await canvasStats(page.getByRole('img', { name: label }))).shownWidth)
+      .toBe(1200)
+  }
+})
+
+test('another library photo can be the inspiration', async ({ page }) => {
+  await page.getByRole('button', { name: 'Inspiration', exact: true }).click()
+  await page.getByRole('group', { name: 'Library photos' }).getByRole('button').first().click()
+  await expectBrightness(page.getByRole('img', { name: 'Inspiration: green.jpg' }), (b) => b > 0)
+})

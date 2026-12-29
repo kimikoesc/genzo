@@ -14,5 +14,7 @@ export default defineConfig({
     // Unit tests cover pure image-processing math, so no DOM environment is needed.
     environment: 'node',
     passWithNoTests: true,
+    // e2e/ holds Playwright browser tests (npm run e2e), not Vitest tests.
+    include: ['src/**/*.test.ts'],
   },
 })

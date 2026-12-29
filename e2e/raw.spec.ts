@@ -1,0 +1,38 @@
+import { expect, test } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+import { makeDng } from './fixtures/dng.ts'
+import {
+  expectBrightness,
+  expectThumbnail,
+  jpegSize,
+  openInDevelop,
+  uploadFiles,
+} from './helpers.ts'
+
+test('a RAW (DNG) file is decoded, edited and exported', async ({ page }) => {
+  // Dark on the left, bright on the right.
+  const dng = makeDng(240, 160, (x) => {
+    const level = x < 120 ? 0.05 : 0.6
+    return [level, level, level]
+  })
+  await page.goto('/')
+  await uploadFiles(page, [{ name: 'test.dng', mimeType: 'image/x-adobe-dng', buffer: dng }])
+  await expectThumbnail(page, 'test.dng')
+
+  await openInDevelop(page, 'test.dng')
+  const preview = page.getByRole('img', { name: 'Edited test.dng' })
+  await expectBrightness(preview, (b) => b > 0)
+  const before = await preview.evaluate((c: HTMLCanvasElement) => {
+    const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data
+    const at = (x: number) => d[(Math.floor(c.height / 2) * c.width + x) * 4]
+    return { left: at(Math.floor(c.width / 4)), right: at(Math.floor((c.width * 3) / 4)) }
+  })
+  expect(before.right).toBeGreaterThan(before.left + 50)
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Export' }).click(),
+  ])
+  expect(download.suggestedFilename()).toBe('test-edited.jpg')
+  expect(jpegSize(await readFile(await download.path()))).toEqual({ width: 240, height: 160 })
+})

@@ -41,6 +41,18 @@ they are stored in IndexedDB and every edit is computed on the device.
 | `npm run lint`   | Run ESLint                     |
 | `npm run format` | Format all files with Prettier |
 | `npm test`       | Run unit tests with Vitest     |
+| `npm run e2e`    | Run browser tests (Playwright) |
+
+## Testing
+
+- **Unit tests** (Vitest, `src/**/*.test.ts`): the image pipeline, geometry, crop math, undo
+  history and reducer. They run in Node, which is why `lib/` has no React or DOM code.
+- **End-to-end tests** (Playwright, `e2e/`): a real Chromium clicks through the production build:
+  upload, library, Develop, undo/redo, crop, compare, export and RAW. Test photos are drawn in
+  the page, and the RAW test writes a tiny DNG in memory (`e2e/fixtures/dng.ts`), so the repo
+  has no binary fixtures. Run `npx playwright install chromium` once before `npm run e2e`.
+- **CI** (`.github/workflows/ci.yml`) runs lint, formatting, unit tests, the build and the
+  end-to-end tests on every pull request.
 
 ## Architecture
 
