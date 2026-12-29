@@ -56,7 +56,16 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
   const pasteEdits = () => {
     if (clipboard.copied) handleChange(pastableEdits(clipboard.copied))
   }
+  /** Moves to the previous (-1) or next (+1) photo in the filmstrip, stopping at the ends. */
+  const goToPhoto = (step: number) => {
+    const index = photos.findIndex((p) => p.id === photo.id)
+    const next = photos[index + step]
+    if (next) onSelectPhoto(next.id)
+  }
+
   useKeyboardShortcuts({
+    arrowleft: () => goToPhoto(-1),
+    arrowright: () => goToPhoto(1),
     // Lightroom's before/after key.
     '\\': () => setViewMode((mode) => (mode === 'before-after' ? 'edited' : 'before-after')),
     escape: () => setCroppingId(null),
