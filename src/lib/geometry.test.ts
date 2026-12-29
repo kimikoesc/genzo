@@ -11,6 +11,19 @@ describe('framedSize', () => {
     })
   })
 
+  it('snaps a locked ratio exactly, even when the crop box is a pixel off', () => {
+    // A "square" crop made on a rounded 1600×1067 preview of a 3000×2000 photo.
+    const crop = { x: 0.1665, y: 0, width: 0.667, height: 1 }
+    expect(framedSize(3000, 2000, { crop, rotation: 0, straighten })).toEqual({
+      width: 2001,
+      height: 2000,
+    })
+    expect(framedSize(3000, 2000, { crop, rotation: 0, straighten, cropAspect: 1 })).toEqual({
+      width: 2000,
+      height: 2000,
+    })
+  })
+
   it('swaps width and height for a 90° rotation', () => {
     expect(framedSize(300, 200, { crop: FULL_CROP, rotation: 90, straighten })).toEqual({
       width: 200,

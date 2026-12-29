@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { lockedRatio, type AspectPreset } from '../../lib/crop'
+import { lockedRatio, presetPixelRatio, type AspectPreset } from '../../lib/crop'
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
+import { useStoredState } from '../../hooks/useStoredState'
 import { DEFAULT_EDITS, type Edits } from '../../lib/edits'
 import { pastableEdits, type EditsClipboard } from '../../lib/editsClipboard'
 import { rotatedSize } from '../../lib/geometry'
@@ -39,7 +40,7 @@ export interface EditorViewProps {
  */
 export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps) {
   const { photos, updateEdits, undo, redo, canUndo, canRedo } = usePhotos()
-  const pixels = usePreviewPixels(photo.blob)
+  const { pixels, failed } = usePreviewPixels(photo.blob)
 
   // Every panel reports changes for the open photo through this one function.
   const handleChange = (changes: Partial<Edits>) => updateEdits([photo.id], changes)
@@ -49,7 +50,12 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
   const [croppingId, setCroppingId] = useState<string | null>(null)
   const cropping = croppingId === photo.id
   const [aspect, setAspect] = useState<AspectPreset>('free')
-  const [viewMode, setViewMode] = useState<'edited' | CompareMode>('edited')
+  // Remembered between visits, like the preview background.
+  const [viewMode, setViewMode] = useStoredState<'edited' | CompareMode>(
+    'genzo-develop-view',
+    ['edited', 'before-after', 'inspiration'],
+    () => 'edited',
+  )
   const previewBackground = usePreviewBackground()
   const { exportPhotos, exporting, progressLabel } = useExport()
 
@@ -82,6 +88,13 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
 
   /** What the main area shows: crop mode wins, then the chosen compare mode, else the zoomable preview. */
   const renderStage = () => {
+    if (failed) {
+      return (
+        <p className={styles.loading}>
+          Can't open {photo.name}. If it's a RAW file, this camera format may not be supported.
+        </p>
+      )
+    }
     if (!pixels) return <p className={styles.loading}>Loading…</p>
     if (cropping) {
       return (
@@ -89,7 +102,12 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
           pixels={pixels}
           edits={photo.edits}
           label={`Cropping ${photo.name}`}
-          onCropChange={(crop) => handleChange({ crop })}
+          onCropChange={(crop) => {
+            // Keep the exact ratio in step with the aspect lock. Only send it when it
+            // changes, so a whole drag still counts as one undo step (one setting).
+            const cropAspect = presetPixelRatio(aspect, frameAspect) ?? undefined
+            handleChange(cropAspect === photo.edits.cropAspect ? { crop } : { crop, cropAspect })
+          }}
           ratio={lockedRatio(aspect, frameAspect)}
         />
       )

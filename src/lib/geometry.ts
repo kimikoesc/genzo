@@ -5,7 +5,7 @@ import { isFloatImage, type FloatImage, type PixelData, type SourceImage } from 
 /** The crop that keeps the whole image. */
 export const FULL_CROP: CropRect = { x: 0, y: 0, width: 1, height: 1 }
 
-export type GeometryEdits = Pick<Edits, 'crop' | 'rotation' | 'straighten'>
+export type GeometryEdits = Pick<Edits, 'crop' | 'rotation' | 'straighten' | 'cropAspect'>
 
 /** Size of the image after quarter-turn rotation: 90° and 270° swap width and height. */
 export function rotatedSize(width: number, height: number, rotation: number) {
@@ -44,10 +44,16 @@ const isIdentity = ({ crop, rotation, straighten }: GeometryEdits) =>
  */
 export function framedSize(width: number, height: number, geometry: GeometryEdits) {
   const frame = rotatedSize(width, height, geometry.rotation)
-  return {
-    width: Math.max(1, Math.round(geometry.crop.width * frame.width)),
-    height: Math.max(1, Math.round(geometry.crop.height * frame.height)),
+  let outWidth = Math.max(1, Math.round(geometry.crop.width * frame.width))
+  let outHeight = Math.max(1, Math.round(geometry.crop.height * frame.height))
+  // With a locked ratio, trim the longer side (by at most a pixel or so) so
+  // the result is exactly that ratio, e.g. a perfect square for 1:1.
+  const ratio = geometry.cropAspect
+  if (ratio) {
+    if (outWidth / outHeight > ratio) outWidth = Math.max(1, Math.round(outHeight * ratio))
+    else outHeight = Math.max(1, Math.round(outWidth / ratio))
   }
+  return { width: outWidth, height: outHeight }
 }
 
 /**

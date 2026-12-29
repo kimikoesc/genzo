@@ -17,12 +17,14 @@ function remember(blob: Blob, pixels: SourceImage) {
 }
 
 /**
- * Decodes a photo into downscaled preview pixels. Returns null while loading.
- * The result is stored together with its blob, so after switching photos the
- * old pixels are never shown with the new photo's edits.
+ * Decodes a photo into downscaled preview pixels. `pixels` is null while
+ * loading, and `failed` is true when the file can't be decoded (e.g. a RAW
+ * format LibRaw doesn't support). The result is stored together with its
+ * blob, so after switching photos the old pixels are never shown with the new
+ * photo's edits.
  */
-export function usePreviewPixels(blob: Blob): SourceImage | null {
-  const [loaded, setLoaded] = useState<{ blob: Blob; pixels: SourceImage } | null>(null)
+export function usePreviewPixels(blob: Blob): { pixels: SourceImage | null; failed: boolean } {
+  const [loaded, setLoaded] = useState<{ blob: Blob; pixels: SourceImage | null } | null>(null)
   const cached = cache.get(blob)
 
   useEffect(() => {
@@ -37,12 +39,16 @@ export function usePreviewPixels(blob: Blob): SourceImage | null {
         remember(blob, pixels)
         if (!cancelled) setLoaded({ blob, pixels })
       })
-      .catch((error) => console.error('Could not decode photo', error))
+      .catch((error) => {
+        console.error('Could not decode photo', error)
+        if (!cancelled) setLoaded({ blob, pixels: null })
+      })
     return () => {
       cancelled = true
     }
   }, [blob])
 
-  if (cached) return cached
-  return loaded?.blob === blob ? loaded.pixels : null
+  if (cached) return { pixels: cached, failed: false }
+  if (loaded?.blob !== blob) return { pixels: null, failed: false } // still loading
+  return { pixels: loaded.pixels, failed: loaded.pixels === null }
 }

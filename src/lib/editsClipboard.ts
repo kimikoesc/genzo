@@ -18,6 +18,6 @@ export interface EditsClipboard {
  */
 export function pastableEdits(edits: Edits): Partial<Edits> {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- these keys are dropped on purpose
-  const { crop, rotation, straighten, ...look } = edits
+  const { crop, rotation, straighten, cropAspect, ...look } = edits
   return look
 }

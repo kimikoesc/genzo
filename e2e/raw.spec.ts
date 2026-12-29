@@ -36,3 +36,16 @@ test('a RAW (DNG) file is decoded, edited and exported', async ({ page }) => {
   expect(download.suggestedFilename()).toBe('test-edited.jpg')
   expect(jpegSize(await readFile(await download.path()))).toEqual({ width: 240, height: 160 })
 })
+
+test('a file that cannot be decoded says so instead of loading forever', async ({ page }) => {
+  await page.goto('/')
+  const garbage = Buffer.from('not really a raw file')
+  await uploadFiles(page, [{ name: 'broken.dng', mimeType: 'image/x-adobe-dng', buffer: garbage }])
+  await expect(page.getByRole('img', { name: "broken.dng: can't open this file" })).toBeVisible({
+    timeout: 15_000,
+  })
+
+  await page.getByRole('img', { name: "broken.dng: can't open this file" }).click()
+  await page.getByRole('button', { name: 'Develop', exact: true }).click()
+  await expect(page.getByText("Can't open broken.dng.")).toBeVisible()
+})

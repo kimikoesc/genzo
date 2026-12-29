@@ -56,8 +56,8 @@ export function PreviewViewport({
   const setZoom = sync ? sync.setZoom : setOwnZoom
   // The canvas shows the cropped/rotated image, so size it from that, not from
   // the uncropped preview (that would stretch the photo).
-  const { crop, rotation, straighten } = edits
-  const size = framedSize(pixels.width, pixels.height, { crop, rotation, straighten })
+  const { crop, rotation, straighten, cropAspect } = edits
+  const size = framedSize(pixels.width, pixels.height, { crop, rotation, straighten, cropAspect })
 
   // Point of the photo at the center of the view (0–1 of the scrollable size),
   // saved before a zoom and restored after, so zooming doesn't jump to a corner.

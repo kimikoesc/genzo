@@ -1,5 +1,5 @@
 import { Button, IconButton, Panel, SegmentedControl } from '../../../components/ui'
-import { centeredCrop, lockedRatio, type AspectPreset } from '../../../lib/crop'
+import { centeredCrop, lockedRatio, presetPixelRatio, type AspectPreset } from '../../../lib/crop'
 import type { Edits } from '../../../lib/edits'
 import { FULL_CROP } from '../../../lib/geometry'
 import { AdjustmentSliders } from '../panels/AdjustmentSliders'
@@ -39,13 +39,14 @@ export function CropPanel({
   const handleAspectChange = (preset: AspectPreset) => {
     onAspectChange(preset)
     const ratio = lockedRatio(preset, frameAspect)
-    if (ratio !== null) onChange({ crop: centeredCrop(ratio) })
+    const cropAspect = presetPixelRatio(preset, frameAspect) ?? undefined
+    onChange(ratio === null ? { cropAspect } : { crop: centeredCrop(ratio), cropAspect })
   }
 
   // A quarter turn changes the frame's shape, so the old crop box no longer fits: reset it.
   const rotateBy = (quarterTurns: 1 | -1) => {
     const rotation = ((edits.rotation + quarterTurns * 90 + 360) % 360) as Rotation
-    onChange({ rotation, crop: FULL_CROP })
+    onChange({ rotation, crop: FULL_CROP, cropAspect: undefined })
   }
 
   return (
@@ -72,7 +73,9 @@ export function CropPanel({
         <Button
           variant="ghost"
           className={styles.reset}
-          onClick={() => onChange({ crop: FULL_CROP, rotation: 0, straighten: 0 })}
+          onClick={() =>
+            onChange({ crop: FULL_CROP, rotation: 0, straighten: 0, cropAspect: undefined })
+          }
         >
           Reset crop
         </Button>

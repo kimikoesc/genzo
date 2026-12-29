@@ -103,10 +103,19 @@ const PRESET_RATIOS: Partial<Record<AspectPreset, number>> = {
  * @param frameAspect width / height of the rotated image in pixels.
  */
 export function lockedRatio(preset: AspectPreset, frameAspect: number): number | null {
-  if (preset === 'free') return null
   if (preset === 'original') return 1 // the frame's own shape is 1:1 in frame units
-  let pixelRatio = PRESET_RATIOS[preset]!
-  if (pixelRatio !== 1 && pixelRatio > 1 !== frameAspect > 1) pixelRatio = 1 / pixelRatio
+  const pixelRatio = presetPixelRatio(preset, frameAspect)
+  if (pixelRatio === null) return null
   // Frame units are stretched by the frame's shape, so convert pixel ratio to them.
   return pixelRatio / frameAspect
+}
+
+/**
+ * A preset's exact width / height in pixels, turned to match the photo's
+ * orientation. Null for free-form and "original" (which keeps the photo's own shape).
+ */
+export function presetPixelRatio(preset: AspectPreset, frameAspect: number): number | null {
+  const ratio = PRESET_RATIOS[preset]
+  if (ratio === undefined) return null
+  return ratio !== 1 && ratio > 1 !== frameAspect > 1 ? 1 / ratio : ratio
 }
