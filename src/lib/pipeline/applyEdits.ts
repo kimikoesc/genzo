@@ -90,7 +90,11 @@ export function applyEdits(source: SourceImage, edits: Edits): PixelData {
   if (isFloatImage(source)) {
     // RAW: values aren't limited to 256 steps, so the lookup-table shortcut
     // doesn't apply; every stage runs on a copy of the floats.
-    const image: FloatImage = { ...source, data: source.data.slice() }
+    const image: FloatImage = {
+      data: source.data.slice(),
+      width: source.width,
+      height: source.height,
+    }
     for (const stage of STAGES) stage(image, edits)
     return toPixelData(image)
   }
