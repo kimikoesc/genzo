@@ -2,7 +2,7 @@
  * Theme tokens: every color in the app comes from these variables.
  *
  * "Warm film": warm charcoals and paper tones, like a darkroom, with a
- * terracotta accent. Where photos are judged (the preview stage, the
+ * burnt-orange accent. Where photos are judged (the preview stage, the
  * histogram) colors stay neutral gray, so the warm frame never makes a
  * photo look warmer than it is.
  * Components never hard-code colors, so a new theme only needs a new block below.
@@ -23,12 +23,12 @@
   --color-text-muted: #a2988a;
 
   /* Interactive */
-  --color-accent: #d27355;
-  --color-accent-hover: #dc8769;
+  --color-accent: #d0702f;
+  --color-accent-hover: #da8447;
   --color-accent-contrast: #1d1a17; /* text drawn on top of the accent color */
   --color-danger: #ef6275;
   --color-danger-contrast: #1d1a17; /* text on danger buttons */
-  --color-focus-ring: rgb(210 115 85 / 55%);
+  --color-focus-ring: rgb(208 112 47 / 55%);
 
   /* Controls */
   --color-control-track: #4a433b;
@@ -62,12 +62,12 @@
   --color-text: #2a241e;
   --color-text-muted: #6e6458;
 
-  --color-accent: #a64b2e;
-  --color-accent-hover: #b85b3c;
+  --color-accent: #a14a12;
+  --color-accent-hover: #b3581d;
   --color-accent-contrast: #ffffff;
   --color-danger: #b02a3c;
   --color-danger-contrast: #ffffff;
-  --color-focus-ring: rgb(166 75 46 / 40%);
+  --color-focus-ring: rgb(161 74 18 / 40%);
 
   --color-control-track: #d8d1c7;
   --color-control-thumb: #4a4036;
