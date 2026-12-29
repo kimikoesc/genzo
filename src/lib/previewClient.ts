@@ -38,7 +38,13 @@ export class PreviewRenderer {
   setSource(pixels: SourceImage, draftSize: number) {
     this.version++
     // Send a copy: the caller keeps using its pixels (they are memoized).
-    const copy = { ...pixels, data: pixels.data.slice() } as SourceImage
+    // List the fields by hand: 8-bit pixels are often a browser ImageData,
+    // whose width/height are getters that `{ ...pixels }` would silently drop.
+    const copy = {
+      data: pixels.data.slice(),
+      width: pixels.width,
+      height: pixels.height,
+    } as SourceImage
     const request: PreviewRequest = { type: 'source', pixels: copy, draftSize }
     this.worker.postMessage(request, [copy.data.buffer])
   }
