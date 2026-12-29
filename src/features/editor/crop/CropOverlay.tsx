@@ -1,5 +1,5 @@
-import { useRef, type PointerEvent } from 'react'
-import { moveCrop, resizeCrop, type CropHandle } from '../../../lib/crop'
+import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
+import { moveCrop, resizeCrop, resizeCropBy, type CropHandle } from '../../../lib/crop'
 import type { CropRect } from '../../../lib/edits'
 import styles from './CropOverlay.module.scss'
 
@@ -18,8 +18,20 @@ type DragState = {
 
 const CORNERS: CropHandle[] = ['nw', 'ne', 'sw', 'se']
 
+/** Keyboard step in 0–1 photo units: 1% of the photo, or 10% with Shift. */
+const KEY_STEP = 0.01
+const LARGE_KEY_STEP = 0.1
+const ARROWS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+}
+
 /**
  * Crop box drawn over the photo: drag inside to move it, drag a corner to resize.
+ * Keyboard: focus the box (Tab), arrows move it, Alt/Option + arrows resize it,
+ * Shift for bigger steps.
  * Positions are percentages of the photo, so it works at any display size.
  */
 export function CropOverlay({ crop, onChange, ratio }: CropOverlayProps) {
@@ -55,6 +67,17 @@ export function CropOverlay({ crop, onChange, ratio }: CropOverlayProps) {
     drag.current = null
   }
 
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const arrow = ARROWS[e.key]
+    if (!arrow) return
+    // Handled here: keep the page-wide arrow shortcuts (next/previous photo) out of it.
+    e.preventDefault()
+    e.stopPropagation()
+    const step = e.shiftKey ? LARGE_KEY_STEP : KEY_STEP
+    const [dx, dy] = [arrow[0] * step, arrow[1] * step]
+    onChange(e.altKey ? resizeCropBy(crop, dx, dy, ratio) : moveCrop(crop, dx, dy))
+  }
+
   const percent = (v: number) => `${v * 100}%`
 
   return (
@@ -69,6 +92,10 @@ export function CropOverlay({ crop, onChange, ratio }: CropOverlayProps) {
       <div
         className={styles.box}
         data-handle="move"
+        tabIndex={0}
+        role="group"
+        aria-label="Crop area. Arrow keys move it, Alt or Option plus arrow keys resize it, Shift for larger steps."
+        onKeyDown={handleKeyDown}
         style={{
           left: percent(crop.x),
           top: percent(crop.y),

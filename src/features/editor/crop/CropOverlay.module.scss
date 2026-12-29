@@ -13,6 +13,11 @@ $handle-size: 0.875rem;
   position: absolute;
   border: 1px solid #fff;
   cursor: move;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
   // A huge shadow around the box dims everything outside the crop.
   box-shadow: 0 0 0 100vmax rgb(0 0 0 / 55%);
   // Rule-of-thirds guide lines.

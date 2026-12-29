@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { centeredCrop, lockedRatio, moveCrop, resizeCrop } from './crop'
+import { centeredCrop, lockedRatio, moveCrop, resizeCrop, resizeCropBy } from './crop'
 import { rotatedSize, straightenScale } from './geometry'
 
 const half = { x: 0.25, y: 0.25, width: 0.5, height: 0.5 }
@@ -70,5 +70,24 @@ describe('geometry helpers', () => {
     expect(straightenScale(300, 200, 0)).toBe(1)
     expect(straightenScale(300, 200, 10)).toBeGreaterThan(1)
     expect(straightenScale(300, 200, 20)).toBeGreaterThan(straightenScale(300, 200, 10))
+  })
+})
+
+describe('resizeCropBy', () => {
+  const crop = { x: 0.1, y: 0.1, width: 0.5, height: 0.5 }
+
+  it('grows or shrinks one side at a time when free-form', () => {
+    expect(resizeCropBy(crop, 0.1, 0, null)).toEqual({ x: 0.1, y: 0.1, width: 0.6, height: 0.5 })
+    const shorter = resizeCropBy(crop, 0, -0.1, null)
+    expect(shorter.height).toBeCloseTo(0.4)
+    expect(shorter.width).toBeCloseTo(0.5)
+  })
+
+  it('keeps a locked ratio, and can shrink with a single arrow', () => {
+    const smaller = resizeCropBy(crop, 0, -0.1, 1)
+    expect(smaller.width).toBeCloseTo(0.4)
+    expect(smaller.height).toBeCloseTo(0.4)
+    const wider = resizeCropBy(crop, 0.1, 0, 2)
+    expect(wider.width / wider.height).toBeCloseTo(2)
   })
 })
