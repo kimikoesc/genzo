@@ -23,8 +23,10 @@
   }
 
   // Styling off aria-pressed keeps the visual state and accessibility state in sync.
+  // Weight as well as color: on the light theme the raised background alone is subtle.
   &[aria-pressed='true'] {
     background: var(--color-surface-raised);
     color: var(--color-text);
+    font-weight: 600;
   }
 }

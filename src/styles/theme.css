@@ -1,5 +1,10 @@
 /*
  * Theme tokens: every color in the app comes from these variables.
+ *
+ * "Warm film": warm charcoals and paper tones, like a darkroom, with a
+ * safelight-amber accent. Where photos are judged (the preview stage, the
+ * histogram) colors stay neutral gray, so the warm frame never makes a
+ * photo look warmer than it is.
  * Components never hard-code colors, so a new theme only needs a new block below.
  * Dark is the default (on :root); others are selected with <html data-theme="...">.
  */
@@ -8,25 +13,29 @@
   color-scheme: dark;
 
   /* Surfaces, from back to front */
-  --color-bg: #1a1a1a;
-  --color-surface: #242424;
-  --color-surface-raised: #2e2e2e;
-  --color-border: #3a3a3a;
+  --color-bg: #1d1a17;
+  --color-surface: #27231f;
+  --color-surface-raised: #332e29;
+  --color-border: #463f37;
 
   /* Text */
-  --color-text: #e6e6e6;
-  --color-text-muted: #9a9a9a;
+  --color-text: #ede4d6;
+  --color-text-muted: #a2988a;
 
   /* Interactive */
-  --color-accent: #4c9aff;
-  --color-accent-hover: #6aaeff;
-  --color-accent-contrast: #ffffff; /* text drawn on top of the accent color */
-  --color-danger: #ff5c5c;
-  --color-focus-ring: rgb(76 154 255 / 50%);
+  --color-accent: #f0a02c;
+  --color-accent-hover: #f5b453;
+  --color-accent-contrast: #1d1a17; /* text drawn on top of the accent color */
+  --color-danger: #f0705a;
+  --color-danger-contrast: #1d1a17; /* text on danger buttons */
+  --color-focus-ring: rgb(240 160 44 / 55%);
 
   /* Controls */
-  --color-control-track: #444444;
-  --color-control-thumb: #d0d0d0;
+  --color-control-track: #4a433b;
+  --color-control-thumb: #ede4d6;
+
+  /* Behind the photo in Develop ("Neutral" background): no warm tint */
+  --color-stage: #262626;
 
   /* Dims the page behind a modal dialog */
   --color-backdrop: rgb(0 0 0 / 50%);
@@ -45,20 +54,23 @@
 [data-theme='light'] {
   color-scheme: light;
 
-  --color-bg: #f2f2f2;
+  --color-bg: #ebe7e1;
   --color-surface: #ffffff;
-  --color-surface-raised: #fafafa;
-  --color-border: #d6d6d6;
+  --color-surface-raised: #f6f3ef;
+  --color-border: #d8d1c7;
 
-  --color-text: #1f1f1f;
-  --color-text-muted: #6b6b6b;
+  --color-text: #2a241e;
+  --color-text-muted: #6e6458;
 
-  --color-accent: #1f6fe5;
-  --color-accent-hover: #3a84f0;
+  --color-accent: #935505;
+  --color-accent-hover: #a86309;
   --color-accent-contrast: #ffffff;
-  --color-danger: #d93030;
-  --color-focus-ring: rgb(31 111 229 / 40%);
+  --color-danger: #b8361f;
+  --color-danger-contrast: #ffffff;
+  --color-focus-ring: rgb(147 85 5 / 40%);
 
-  --color-control-track: #cfcfcf;
-  --color-control-thumb: #4a4a4a;
+  --color-control-track: #d8d1c7;
+  --color-control-thumb: #4a4036;
+
+  --color-stage: #dcdcdc;
 }

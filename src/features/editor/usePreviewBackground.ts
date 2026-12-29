@@ -5,7 +5,8 @@ export type PreviewBackground = 'theme' | 'black' | 'dark' | 'gray' | 'light' | 
 
 /** Colors to judge a photo against, like Lightroom's background options. */
 export const PREVIEW_BACKGROUNDS: Swatch<PreviewBackground>[] = [
-  { value: 'theme', label: 'Theme background', color: 'var(--color-bg)' },
+  // 'theme' (the stored value) is a neutral gray that follows light/dark mode.
+  { value: 'theme', label: 'Neutral', color: 'var(--color-stage)' },
   { value: 'black', label: 'Black', color: '#000' },
   { value: 'dark', label: 'Dark gray', color: '#2b2b2b' },
   { value: 'gray', label: 'Middle gray', color: '#808080' },
