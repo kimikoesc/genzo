@@ -21,6 +21,9 @@ test('a RAW (DNG) file is decoded, edited and exported', async ({ page }) => {
   await expect(page.getByTitle('Camera RAW file')).toBeVisible()
 
   await openInDevelop(page, 'test.dng')
+  await expect(
+    page.getByRole('navigation', { name: 'Photos' }).getByTitle('Camera RAW file'),
+  ).toBeVisible()
   const preview = page.getByRole('img', { name: 'Edited test.dng' })
   await expectBrightness(preview, (b) => b > 0)
   const before = await preview.evaluate((c: HTMLCanvasElement) => {

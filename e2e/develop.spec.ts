@@ -42,6 +42,15 @@ test('arrow keys move between photos', async ({ page }) => {
   await expect(photoName(page)).toHaveText('gray.jpg')
 })
 
+test('the filmstrip tags favorites', async ({ page }) => {
+  const strip = page.getByRole('navigation', { name: 'Photos' })
+  await expect(strip.getByTitle('Favorite')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
+  await page.getByRole('button', { name: 'Add to favorites' }).first().click()
+  await page.getByRole('button', { name: 'Develop', exact: true }).click()
+  await expect(strip.getByTitle('Favorite')).toHaveCount(1)
+})
+
 test('a square crop stays square when zoomed to 100%', async ({ page }) => {
   await page.getByRole('button', { name: 'Crop', exact: true }).click()
   await page

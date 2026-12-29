@@ -10,6 +10,7 @@
 }
 
 .item {
+  position: relative; // anchors the badges
   flex: none;
   width: 4.5rem;
   height: 4.5rem;
@@ -35,4 +36,15 @@
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+// Same corners as the library cards: RAW upper-right, favorite lower-right.
+.raw {
+  top: $space-1;
+  right: $space-1;
+}
+
+.favorite {
+  right: $space-1;
+  bottom: $space-1;
 }
