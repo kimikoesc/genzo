@@ -3,6 +3,7 @@ import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
 import { DEFAULT_EDITS } from '../../lib/edits'
 import { pastableEdits, type EditsClipboard } from '../../lib/editsClipboard'
 import { EditActions } from '../editor/EditActions'
+import { HistoryActions } from '../editor/HistoryActions'
 import { useExport } from '../export/useExport'
 import { usePhotos } from '../../state/photoContext'
 import { LibraryToolbar, type LibraryFilter } from './LibraryToolbar'
@@ -26,7 +27,8 @@ export interface LibraryViewProps {
 }
 
 export function LibraryView({ active, onActivatePhoto, onOpenPhoto, clipboard }: LibraryViewProps) {
-  const { photos, loaded, deletePhotos, setFavorite, updateEdits } = usePhotos()
+  const { photos, loaded, deletePhotos, setFavorite, updateEdits, undo, redo, canUndo, canRedo } =
+    usePhotos()
   const [filter, setFilter] = useState<LibraryFilter>('all')
 
   const visiblePhotos = filter === 'favorites' ? photos.filter((p) => p.favorite) : photos
@@ -71,6 +73,9 @@ export function LibraryView({ active, onActivatePhoto, onOpenPhoto, clipboard }:
       backspace: () => hasSelection && handleDelete(),
       'mod+c': () => selectedPhotos.length === 1 && handleCopy(),
       'mod+v': () => hasSelection && handlePaste(),
+      'mod+z': () => undo(selection.selectedIds),
+      'mod+shift+z': () => redo(selection.selectedIds),
+      'mod+y': () => redo(selection.selectedIds),
     },
     active,
   )
@@ -115,14 +120,22 @@ export function LibraryView({ active, onActivatePhoto, onOpenPhoto, clipboard }:
         saveLabel={progressLabel}
         onDelete={handleDelete}
         editActions={
-          <EditActions
-            onCopy={handleCopy}
-            onPaste={handlePaste}
-            onReset={handleReset}
-            canCopy={selectedPhotos.length === 1}
-            canPaste={clipboard.copied !== null && selectedPhotos.length > 0}
-            canReset={selectedPhotos.length > 0}
-          />
+          <>
+            <HistoryActions
+              onUndo={() => undo(selection.selectedIds)}
+              onRedo={() => redo(selection.selectedIds)}
+              canUndo={selection.selectedIds.some(canUndo)}
+              canRedo={selection.selectedIds.some(canRedo)}
+            />
+            <EditActions
+              onCopy={handleCopy}
+              onPaste={handlePaste}
+              onReset={handleReset}
+              canCopy={selectedPhotos.length === 1}
+              canPaste={clipboard.copied !== null && selectedPhotos.length > 0}
+              canReset={selectedPhotos.length > 0}
+            />
+          </>
         }
       />
       <UploadDropzone>{renderContent()}</UploadDropzone>

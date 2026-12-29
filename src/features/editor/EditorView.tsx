@@ -10,6 +10,7 @@ import { usePhotos } from '../../state/photoContext'
 import { CompareView, type CompareMode } from './compare/CompareView'
 import { CropPanel } from './crop/CropPanel'
 import { EditActions } from './EditActions'
+import { HistoryActions } from './HistoryActions'
 import { useExport } from '../export/useExport'
 import { CropView } from './crop/CropView'
 import { Filmstrip } from './Filmstrip'
@@ -37,7 +38,7 @@ export interface EditorViewProps {
  * right and a filmstrip carousel of all photos at the bottom.
  */
 export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps) {
-  const { photos, updateEdits } = usePhotos()
+  const { photos, updateEdits, undo, redo, canUndo, canRedo } = usePhotos()
   const pixels = usePreviewPixels(photo.blob)
 
   // Every panel reports changes for the open photo through this one function.
@@ -64,6 +65,9 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
   }
 
   useKeyboardShortcuts({
+    'mod+z': () => undo([photo.id]),
+    'mod+shift+z': () => redo([photo.id]),
+    'mod+y': () => redo([photo.id]),
     arrowleft: () => goToPhoto(-1),
     arrowright: () => goToPhoto(1),
     // Lightroom's before/after key.
@@ -136,6 +140,12 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
         <div className={styles.sidebarHeader}>
           <div className={styles.titleRow}>
             <h2 className={styles.name}>{photo.name}</h2>
+            <HistoryActions
+              onUndo={() => undo([photo.id])}
+              onRedo={() => redo([photo.id])}
+              canUndo={canUndo(photo.id)}
+              canRedo={canRedo(photo.id)}
+            />
             <Button variant="primary" onClick={() => exportPhotos([photo])} disabled={exporting}>
               {progressLabel ?? 'Export'}
             </Button>

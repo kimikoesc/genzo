@@ -43,6 +43,7 @@ describe('photoReducer', () => {
   it('merges edit changes and keeps untouched photos identical', () => {
     const next = photoReducer(loaded, {
       type: 'UPDATE_EDITS',
+      at: 0,
       ids: ['b'],
       changes: { exposure: 1 },
     })
@@ -81,5 +82,21 @@ describe('photoReducer', () => {
     const next = photoReducer(loaded, { type: 'SET_THUMBNAIL', id: 'b', thumbnail })
     expect(next.photos[1].thumbnail).toBe(thumbnail)
     expect(next.photos[0]).toBe(loaded.photos[0])
+  })
+
+  it('undoes and redoes edits per photo, and forgets history of deleted photos', () => {
+    const edited = photoReducer(loaded, {
+      type: 'UPDATE_EDITS',
+      ids: ['a', 'b'],
+      changes: { exposure: 1 },
+      at: 0,
+    })
+    const undone = photoReducer(edited, { type: 'UNDO', ids: ['a'] })
+    expect(undone.photos[0].edits.exposure).toBe(0)
+    expect(undone.photos[1].edits.exposure).toBe(1) // b untouched
+    const redone = photoReducer(undone, { type: 'REDO', ids: ['a'] })
+    expect(redone.photos[0].edits.exposure).toBe(1)
+    expect(photoReducer(redone, { type: 'UNDO', ids: ['c'] }).photos[2]).toBe(redone.photos[2])
+    expect(photoReducer(redone, { type: 'DELETE', ids: ['a'] }).history.a).toBeUndefined()
   })
 })

@@ -14,19 +14,21 @@ they are stored in IndexedDB and every edit is computed on the device.
     clarity, vignette, grain.
   - Compare original vs edited, or another library photo (as inspiration) vs the edit, side by side.
   - Preview background colors; light and dark theme.
+- **Undo/redo** per photo; a whole slider drag is one step.
 - **Export**: full-resolution JPEGs with all edits applied, rendered in a Web Worker.
 
 ## Keyboard shortcuts
 
-| Key                    | Where    | Action                     |
-| ---------------------- | -------- | -------------------------- |
-| `G` / `D`              | Anywhere | Library / Develop          |
-| `Cmd/Ctrl+A`, `Esc`    | Library  | Select all / clear         |
-| `Delete` / `Backspace` | Library  | Delete selected (confirms) |
-| `Cmd/Ctrl+C` / `+V`    | Both     | Copy / paste edits         |
-| `←` / `→`              | Develop  | Previous / next photo      |
-| `\`                    | Develop  | Toggle before/after        |
-| `Esc`                  | Develop  | Leave crop mode            |
+| Key                       | Where    | Action                     |
+| ------------------------- | -------- | -------------------------- |
+| `G` / `D`                 | Anywhere | Library / Develop          |
+| `Cmd/Ctrl+A`, `Esc`       | Library  | Select all / clear         |
+| `Delete` / `Backspace`    | Library  | Delete selected (confirms) |
+| `Cmd/Ctrl+C` / `+V`       | Both     | Copy / paste edits         |
+| `Cmd/Ctrl+Z` / `+Shift+Z` | Both     | Undo / redo edits          |
+| `←` / `→`                 | Develop  | Previous / next photo      |
+| `\`                       | Develop  | Toggle before/after        |
+| `Esc`                     | Develop  | Leave crop mode            |
 
 ## Scripts
 
@@ -120,4 +122,4 @@ variables. Sizes are rem-based tokens in `styles/_variables.scss`.
 - No RAW support: browsers can't decode RAW files, so they are skipped on upload.
 - 8-bit in, 8-bit out. The pipeline is float internally but starts from the browser's 8-bit
   decode.
-- No undo history yet.
+- Undo history lives in memory: it is gone after a reload.

@@ -1,5 +1,6 @@
 import type { Edits } from '../lib/edits'
 import type { Photo } from '../lib/photo'
+import { EMPTY_HISTORY, recordEdit, stepHistory, type EditHistory } from './editHistory'
 
 /**
  * All photo state changes go through this reducer. It is a pure function
@@ -11,6 +12,8 @@ export interface PhotoState {
   photos: Photo[]
   /** False until photos have been read from IndexedDB on startup. */
   loaded: boolean
+  /** Undo/redo history per photo id (in memory only; see editHistory.ts). */
+  history: Record<string, EditHistory>
 }
 
 export type PhotoAction =
@@ -22,19 +25,22 @@ export type PhotoAction =
    * Merges `changes` into the edits of every photo in `ids`. Covers a slider
    * move (one field), paste (all fields) and reset (DEFAULT_EDITS).
    * Nested fields like `hsl` are replaced whole, so pass the full object.
+   * `at` (Date.now()) lets the history merge a slider drag into one undo step.
    */
-  | { type: 'UPDATE_EDITS'; ids: string[]; changes: Partial<Edits> }
+  | { type: 'UPDATE_EDITS'; ids: string[]; changes: Partial<Edits>; at: number }
+  /** Steps the edits of each photo in `ids` one step back (undo) or forward (redo). */
+  | { type: 'UNDO' | 'REDO'; ids: string[] }
   /** Sets or (with undefined) removes the library photo used as this photo's inspiration. */
   | { type: 'SET_INSPIRATION'; id: string; inspirationId: string | undefined }
   /** Stores the small preview image made after upload (see Photo.thumbnail). */
   | { type: 'SET_THUMBNAIL'; id: string; thumbnail: Blob }
 
-export const initialPhotoState: PhotoState = { photos: [], loaded: false }
+export const initialPhotoState: PhotoState = { photos: [], loaded: false, history: {} }
 
 export function photoReducer(state: PhotoState, action: PhotoAction): PhotoState {
   switch (action.type) {
     case 'LOADED':
-      return { photos: action.photos, loaded: true }
+      return { photos: action.photos, loaded: true, history: {} }
 
     case 'ADD':
       return { ...state, photos: [...state.photos, ...action.photos] }
@@ -42,6 +48,9 @@ export function photoReducer(state: PhotoState, action: PhotoAction): PhotoState
     case 'DELETE':
       return {
         ...state,
+        history: Object.fromEntries(
+          Object.entries(state.history).filter(([id]) => !action.ids.includes(id)),
+        ),
         photos: state.photos
           .filter((p) => !action.ids.includes(p.id))
           // A deleted photo can't stay another photo's inspiration.
@@ -60,13 +69,30 @@ export function photoReducer(state: PhotoState, action: PhotoAction): PhotoState
         ),
       }
 
-    case 'UPDATE_EDITS':
-      return {
-        ...state,
-        photos: state.photos.map((p) =>
-          action.ids.includes(p.id) ? { ...p, edits: { ...p.edits, ...action.changes } } : p,
-        ),
-      }
+    case 'UPDATE_EDITS': {
+      const history = { ...state.history }
+      const changedKeys = Object.keys(action.changes)
+      const photos = state.photos.map((p) => {
+        if (!action.ids.includes(p.id)) return p
+        history[p.id] = recordEdit(history[p.id] ?? EMPTY_HISTORY, p.edits, changedKeys, action.at)
+        return { ...p, edits: { ...p.edits, ...action.changes } }
+      })
+      return { ...state, photos, history }
+    }
+
+    case 'UNDO':
+    case 'REDO': {
+      const direction = action.type === 'UNDO' ? 'undo' : 'redo'
+      const history = { ...state.history }
+      const photos = state.photos.map((p) => {
+        if (!action.ids.includes(p.id)) return p
+        const step = stepHistory(history[p.id] ?? EMPTY_HISTORY, p.edits, direction)
+        if (!step) return p // nothing to undo/redo for this photo
+        history[p.id] = step.history
+        return { ...p, edits: step.edits }
+      })
+      return { ...state, photos, history }
+    }
 
     case 'SET_INSPIRATION':
       return {
