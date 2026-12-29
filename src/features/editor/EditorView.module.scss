@@ -71,13 +71,20 @@
 
 .titleRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: $space-2;
+  gap: $space-1 $space-2;
+}
+
+.photoActions {
+  display: flex;
+  margin-left: auto; // push the photo's own actions next to Undo / Export
 }
 
 .name {
-  min-width: 0; // allow the ellipsis instead of pushing the Export button out
+  flex: 1 0 100%; // its own line, so long camera file names stay readable
+  min-width: 0; // still ellipsized if longer than the sidebar
   margin: 0;
   overflow: hidden;
   color: var(--color-text-muted);
