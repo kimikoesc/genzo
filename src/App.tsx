@@ -1,3 +1,4 @@
+import { Logo } from './components/Logo'
 import { useState } from 'react'
 import { Button, SegmentedControl } from './components/ui'
 import { EditorView } from './features/editor/EditorView'
@@ -43,7 +44,9 @@ function App() {
   return (
     <div className={styles.app}>
       <header className={styles.header}>
-        <h1 className={styles.title}>genzo</h1>
+        <h1 className={styles.title}>
+          <Logo />
+        </h1>
         <div className={styles.tabs}>
           <SegmentedControl
             label="Module"

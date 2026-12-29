@@ -52,7 +52,7 @@
 
 .danger {
   background: var(--color-danger);
-  color: var(--color-accent-contrast);
+  color: var(--color-danger-contrast);
 
   &:hover:not(:disabled) {
     filter: brightness(1.1);

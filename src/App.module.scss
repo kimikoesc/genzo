@@ -18,8 +18,8 @@
 }
 
 .title {
+  display: flex; // no extra line-height around the logo
   margin: 0;
-  font-size: 1.125rem;
 }
 
 .tabs {
