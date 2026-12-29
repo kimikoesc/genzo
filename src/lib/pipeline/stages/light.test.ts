@@ -46,3 +46,22 @@ describe('lightCurve', () => {
     }
   })
 })
+
+describe('highlight recovery', () => {
+  const curveFor = (changes: Partial<Edits>) => lightCurve({ ...DEFAULT_EDITS, ...changes })
+
+  it('brings values above white back below 1, keeping their order', () => {
+    const recover = curveFor({ highlights: -100 })
+    expect(recover(1.5)).toBeLessThan(1)
+    expect(recover(3)).toBeLessThan(1)
+    expect(recover(3)).toBeGreaterThan(recover(1.5)) // brighter stays brighter: detail survives
+  })
+
+  it('leaves shadows and midtones alone', () => {
+    expect(curveFor({ highlights: -100 })(0.3)).toBeCloseTo(0.3, 5)
+  })
+
+  it('lets lower exposure reveal values above white', () => {
+    expect(curveFor({ exposure: -1 })(1.3)).toBeLessThan(1)
+  })
+})
