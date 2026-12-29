@@ -13,37 +13,63 @@ export function boxBlur(
   height: number,
   radius: number,
 ): Float32Array {
-  let current = values
   const temp = new Float32Array(values.length)
   const result = new Float32Array(values.length)
-
-  for (let pass = 0; pass < 2; pass++) {
-    // Rows: each line starts at y * width, neighbors are 1 apart.
-    for (let y = 0; y < height; y++) blurLine(current, temp, y * width, 1, width, radius)
-    // Columns: each line starts at x, neighbors are one row (width) apart.
-    for (let x = 0; x < width; x++) blurLine(temp, result, x, width, height, radius)
-    current = result
-  }
+  blurRows(values, temp, width, height, radius)
+  blurColumns(temp, result, width, height, radius)
+  blurRows(result, temp, width, height, radius)
+  blurColumns(temp, result, width, height, radius)
   return result
 }
 
-/** Blurs one row or column. Pixels past the edge repeat the edge value. */
-function blurLine(
+/** Index of the `i`th value along a line, repeating the edge value past either end. */
+const clamp = (i: number, length: number) => (i < 0 ? 0 : i >= length ? length - 1 : i)
+
+/** Horizontal pass: one running sum slides along each row. */
+function blurRows(
   src: Float32Array,
   dst: Float32Array,
-  start: number,
-  stride: number,
-  length: number,
+  width: number,
+  height: number,
   radius: number,
-): void {
-  const at = (i: number) => src[start + Math.min(Math.max(i, 0), length - 1) * stride]
+) {
   const windowSize = radius * 2 + 1
+  for (let y = 0; y < height; y++) {
+    const row = y * width
+    let sum = 0
+    for (let k = -radius; k <= radius; k++) sum += src[row + clamp(k, width)]
+    for (let x = 0; x < width; x++) {
+      dst[row + x] = sum / windowSize
+      sum += src[row + clamp(x + radius + 1, width)] - src[row + clamp(x - radius, width)]
+    }
+  }
+}
 
-  let sum = 0
-  for (let k = -radius; k <= radius; k++) sum += at(k)
-
-  for (let i = 0; i < length; i++) {
-    dst[start + i * stride] = sum / windowSize
-    sum += at(i + radius + 1) - at(i - radius) // slide the window one step
+/**
+ * Vertical pass. Walking down one column at a time would jump a whole row
+ * in memory on every step, which is slow; instead this keeps a running sum
+ * per column and moves all of them down one row at a time.
+ */
+function blurColumns(
+  src: Float32Array,
+  dst: Float32Array,
+  width: number,
+  height: number,
+  radius: number,
+) {
+  const windowSize = radius * 2 + 1
+  const sums = new Float64Array(width)
+  for (let k = -radius; k <= radius; k++) {
+    const row = clamp(k, height) * width
+    for (let x = 0; x < width; x++) sums[x] += src[row + x]
+  }
+  for (let y = 0; y < height; y++) {
+    const out = y * width
+    const entering = clamp(y + radius + 1, height) * width
+    const leaving = clamp(y - radius, height) * width
+    for (let x = 0; x < width; x++) {
+      dst[out + x] = sums[x] / windowSize
+      sums[x] += src[entering + x] - src[leaving + x]
+    }
   }
 }

@@ -19,7 +19,8 @@ export function AdjustmentSliders({ sliders, edits, onChange }: AdjustmentSlider
       value={edits[key]}
       defaultValue={DEFAULT_EDITS[key]}
       onChange={(value) => onChange({ [key]: value })}
-      formatValue={formatSigned}
+      // A + sign only means something on sliders that also go negative.
+      formatValue={config.min < 0 ? formatSigned : String}
       {...config}
     />
   ))

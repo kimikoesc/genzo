@@ -76,6 +76,11 @@ export interface Edits {
   // HSL: one adjustment per color band
   hsl: Record<HslBand, HslAdjustment>
 
+  // Detail
+  sharpening: number // 0 to 150
+  noiseReduction: number // 0 to 100, brightness noise
+  colorNoiseReduction: number // 0 to 100, colored speckles
+
   // Effects
   clarity: number // -100 to 100
   vignette: number // -100 (dark edges) to 100 (light edges)
@@ -116,6 +121,10 @@ export const DEFAULT_EDITS: Edits = {
     HslBand,
     HslAdjustment
   >,
+
+  sharpening: 0,
+  noiseReduction: 0,
+  colorNoiseReduction: 0,
 
   clarity: 0,
   vignette: 0,

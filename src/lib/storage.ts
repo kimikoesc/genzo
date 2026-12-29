@@ -4,7 +4,7 @@
  * idb-keyval is a tiny wrapper that turns IndexedDB into a simple key-value store.
  */
 import { createStore, delMany, set, values } from 'idb-keyval'
-import type { Edits } from './edits'
+import { DEFAULT_EDITS, type Edits } from './edits'
 import type { Photo } from './photo'
 
 // Database "genzo", object store "photos". Each photo is stored under its id.
@@ -13,7 +13,16 @@ const photoStore = createStore('genzo', 'photos')
 export async function loadPhotos(): Promise<Photo[]> {
   const stored = await values<Photo>(photoStore)
   const photos = await restoreEditsBackup(await dropUploadedInspirations(stored))
-  return photos.sort((a, b) => a.createdAt - b.createdAt)
+  return photos.map(withAllEdits).sort((a, b) => a.createdAt - b.createdAt)
+}
+
+/**
+ * Photos saved by an older version lack settings added since (e.g. the Detail
+ * panel). Filling them in with their defaults keeps sliders and the pipeline
+ * from seeing `undefined`. Saved for real with the photo's next edit.
+ */
+function withAllEdits(photo: Photo): Photo {
+  return { ...photo, edits: { ...DEFAULT_EDITS, ...photo.edits } }
 }
 
 export function savePhoto(photo: Photo): Promise<void> {
