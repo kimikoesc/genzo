@@ -168,7 +168,7 @@ export function PreviewViewport({
       </div>
 
       {showControls && (
-        <div className={styles.controls}>
+        <div className={styles.controls} role="group" aria-label="Zoom">
           <IconButton label="Zoom out" onClick={() => zoomBy(1 / ZOOM_STEP)}>
             −
           </IconButton>
