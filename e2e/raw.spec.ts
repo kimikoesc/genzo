@@ -18,6 +18,7 @@ test('a RAW (DNG) file is decoded, edited and exported', async ({ page }) => {
   await page.goto('/')
   await uploadFiles(page, [{ name: 'test.dng', mimeType: 'image/x-adobe-dng', buffer: dng }])
   await expectThumbnail(page, 'test.dng')
+  await expect(page.getByTitle('Camera RAW file')).toBeVisible()
 
   await openInDevelop(page, 'test.dng')
   const preview = page.getByRole('img', { name: 'Edited test.dng' })

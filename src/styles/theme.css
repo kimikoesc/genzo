@@ -28,6 +28,10 @@
   --color-control-track: #444444;
   --color-control-thumb: #d0d0d0;
 
+  /* Small labels over photos (e.g. RAW): dark in both themes, to read on any photo */
+  --color-badge-bg: rgb(0 0 0 / 65%);
+  --color-badge-text: #ffffff;
+
   /* Histogram: drawn on a dark well in both themes so the channels can blend */
   --color-histogram-bg: #111111;
   --color-histogram-red: rgb(230 70 70 / 85%);

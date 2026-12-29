@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react'
 import { Checkbox, IconButton } from '../../components/ui'
+import { isRawFileName } from '../../lib/files'
 import type { Photo } from '../../lib/photo'
 import { PhotoThumbnail } from '../export/PhotoThumbnail'
 import type { ClickModifiers } from './selection'
@@ -14,7 +15,7 @@ export interface PhotoCardProps {
   onOpen: () => void
 }
 
-/** One thumbnail in the grid, with a select checkbox and a favorite star. */
+/** One thumbnail in the grid, with a select checkbox, a favorite star and a RAW tag for camera RAW files. */
 export function PhotoCard({ photo, selected, onSelect, onToggleFavorite, onOpen }: PhotoCardProps) {
   const handleClick = (e: MouseEvent) =>
     onSelect({ range: e.shiftKey, toggle: e.metaKey || e.ctrlKey })
@@ -30,6 +31,12 @@ export function PhotoCard({ photo, selected, onSelect, onToggleFavorite, onOpen 
       onDoubleClick={onOpen}
     >
       <PhotoThumbnail photo={photo} className={styles.image} />
+
+      {isRawFileName(photo.name) && (
+        <span className={styles.rawBadge} title="Camera RAW file">
+          RAW
+        </span>
+      )}
 
       <span className={styles.checkbox} onClick={stop}>
         <Checkbox
