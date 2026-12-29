@@ -1,4 +1,5 @@
 import type { Edits } from './edits'
+import type { Histogram } from './pipeline/histogram'
 import type { PixelData, SourceImage } from './pipeline/types'
 
 export type PreviewRequest =
@@ -8,6 +9,8 @@ export type PreviewRequest =
 export interface PreviewResult {
   version: number
   pixels: PixelData
+  /** Of the rendered pixels, for the histogram display. */
+  histogram: Histogram
 }
 
 /**
@@ -25,10 +28,10 @@ export class PreviewRenderer {
   private busy = false
   private pending: { edits: Edits; draft: boolean } | null = null
 
-  constructor(onResult: (pixels: PixelData) => void) {
+  constructor(onResult: (pixels: PixelData, histogram: Histogram) => void) {
     this.worker.onmessage = (event: MessageEvent<PreviewResult>) => {
       this.busy = false
-      if (event.data.version === this.version) onResult(event.data.pixels)
+      if (event.data.version === this.version) onResult(event.data.pixels, event.data.histogram)
       this.sendPending()
     }
     this.worker.onerror = (event) => console.error('Preview render failed', event.message)

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react'
 import type { Edits } from '../../lib/edits'
 import { applyGeometry } from '../../lib/geometry'
+import type { Histogram } from '../../lib/pipeline/histogram'
 import type { PixelData, SourceImage } from '../../lib/pipeline/types'
 import { PreviewRenderer } from '../../lib/previewClient'
 
@@ -18,6 +19,8 @@ export interface PreviewCanvasProps {
   /** Sizing comes from the parent (PreviewViewport handles fit and zoom). */
   className?: string
   style?: CSSProperties
+  /** Called with the histogram of every render. */
+  onHistogram?: (histogram: Histogram) => void
 }
 
 /**
@@ -29,7 +32,14 @@ export interface PreviewCanvasProps {
  * and once the edits stop changing for SETTLE_MS the full-size render
  * replaces it. Lightroom does the same while dragging.
  */
-export function PreviewCanvas({ pixels, edits, label, className, style }: PreviewCanvasProps) {
+export function PreviewCanvas({
+  pixels,
+  edits,
+  label,
+  className,
+  style,
+  onHistogram,
+}: PreviewCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rendererRef = useRef<PreviewRenderer | null>(null)
 
@@ -41,11 +51,17 @@ export function PreviewCanvas({ pixels, edits, label, className, style }: Previe
     [pixels, crop, rotation, straighten, cropAspect],
   )
   const framedRef = useRef(framed)
+  // The worker is created once, so it reads the latest callback through a ref.
+  const onHistogramRef = useRef(onHistogram)
+  useEffect(() => {
+    onHistogramRef.current = onHistogram
+  })
 
   // 1. One worker per canvas, for as long as the canvas is shown.
   useEffect(() => {
-    const renderer = new PreviewRenderer((result) => {
+    const renderer = new PreviewRenderer((result, histogram) => {
       if (canvasRef.current) draw(canvasRef.current, result, framedRef.current)
+      onHistogramRef.current?.(histogram)
     })
     rendererRef.current = renderer
     return () => {
