@@ -12,6 +12,10 @@ test.beforeEach(async ({ page }) => {
   for (const { name } of photos) await expectThumbnail(page, name)
 })
 
+test('JPEGs have no RAW tag', async ({ page }) => {
+  await expect(page.getByTitle('Camera RAW file')).toHaveCount(0)
+})
+
 test('uploaded photos are kept after a reload', async ({ page }) => {
   await page.reload()
   for (const { name } of photos) await expectThumbnail(page, name)
