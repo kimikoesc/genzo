@@ -95,3 +95,18 @@ test('the histogram follows the edits', async ({ page }) => {
   await page.getByLabel('Exposure').fill('1')
   await expect.poll(peak).toBeGreaterThan(150)
 })
+
+test('the open photo can be favorited and deleted from Develop', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add to favorites' }).click()
+  await expect(page.getByRole('button', { name: 'Remove from favorites' })).toBeVisible()
+
+  // Deleting asks first, then shows the next photo.
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByRole('button', { name: 'Delete photo' }).click()
+  await expect(photoName(page)).toHaveText('green.jpg')
+
+  // The Delete key works too; with no photos left, Develop says so.
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.keyboard.press('Delete')
+  await expect(page.getByText('Upload photos in the Library to start developing.')).toBeVisible()
+})

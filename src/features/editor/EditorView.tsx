@@ -7,7 +7,7 @@ import type { Histogram as HistogramData } from '../../lib/pipeline/histogram'
 import { pastableEdits, type EditsClipboard } from '../../lib/editsClipboard'
 import { rotatedSize } from '../../lib/geometry'
 import type { Photo } from '../../lib/photo'
-import { Button, SegmentedControl, SwatchPicker } from '../../components/ui'
+import { Button, IconButton, SegmentedControl, SwatchPicker } from '../../components/ui'
 import { usePhotos } from '../../state/photoContext'
 import type { Presets } from '../../hooks/usePresets'
 import { PresetsPanel } from '../presets/PresetsPanel'
@@ -45,7 +45,8 @@ export interface EditorViewProps {
  * right and a filmstrip carousel of all photos at the bottom.
  */
 export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorViewProps) {
-  const { photos, updateEdits, undo, redo, canUndo, canRedo } = usePhotos()
+  const { photos, updateEdits, undo, redo, canUndo, canRedo, setFavorite, deletePhotos } =
+    usePhotos()
   const { pixels, failed } = usePreviewPixels(photo.blob)
 
   // Every panel reports changes for the open photo through this one function.
@@ -80,6 +81,15 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
     if (next) onSelectPhoto(next.id)
   }
 
+  /** Deletes the open photo after asking, then shows its neighbor (the next one, or else the previous). */
+  const deletePhoto = () => {
+    if (!window.confirm(`Delete ${photo.name}? This can't be undone.`)) return
+    const index = photos.findIndex((p) => p.id === photo.id)
+    const neighbor = photos[index + 1] ?? photos[index - 1]
+    if (neighbor) onSelectPhoto(neighbor.id)
+    deletePhotos([photo.id])
+  }
+
   useKeyboardShortcuts({
     'mod+z': () => undo([photo.id]),
     'mod+shift+z': () => redo([photo.id]),
@@ -91,6 +101,8 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
     escape: () => setCroppingId(null),
     'mod+c': copyEdits,
     'mod+v': pasteEdits,
+    delete: deletePhoto,
+    backspace: deletePhoto,
   })
 
   const frame = pixels && rotatedSize(pixels.width, pixels.height, photo.edits.rotation)
@@ -174,6 +186,18 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
           <Histogram histogram={histogram?.photoId === photo.id ? histogram.data : null} />
           <div className={styles.titleRow}>
             <h2 className={styles.name}>{photo.name}</h2>
+            <div className={styles.photoActions}>
+              <IconButton
+                label={photo.favorite ? 'Remove from favorites' : 'Add to favorites'}
+                active={photo.favorite}
+                onClick={() => setFavorite([photo.id], !photo.favorite)}
+              >
+                {photo.favorite ? '★' : '☆'}
+              </IconButton>
+              <IconButton label="Delete photo" onClick={deletePhoto}>
+                <TrashIcon />
+              </IconButton>
+            </div>
             <HistoryActions
               onUndo={() => undo([photo.id])}
               onRedo={() => redo([photo.id])}
@@ -220,5 +244,21 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
         <Filmstrip photos={photos} currentId={photo.id} onSelect={onSelectPhoto} />
       </div>
     </div>
+  )
+}
+
+/** A line-drawn trash can in the text color (an emoji would render in color). */
+function TrashIcon() {
+  return (
+    <svg width="1em" height="1em" viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.5 6.5v5M9.5 6.5v5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   )
 }
