@@ -39,6 +39,8 @@ export function useKeyboardShortcuts(shortcuts: Shortcuts, enabled = true) {
     if (!enabled) return
     const handleKeyDown = (event: KeyboardEvent) => {
       if (isTyping(event.target)) return
+      // A modal dialog (e.g. export settings) owns the keyboard: Delete must not delete photos behind it.
+      if (document.querySelector('dialog[open]')) return
       if (event.key.startsWith('Arrow') && usesArrowKeys(event.target)) return
       const action = shortcuts[comboOf(event)]
       if (!action) return

@@ -1,10 +1,11 @@
 import type { Edits } from './edits'
+import { DEFAULT_ENCODE, type EncodeOptions } from './render'
 
 export interface RenderRequest {
   id: number
   blob: Blob
   edits: Edits
-  maxSize: number
+  options: EncodeOptions
 }
 
 export type RenderResponse = { id: number; blob: Blob } | { id: number; error: string }
@@ -34,13 +35,18 @@ function getWorker(): Worker {
 }
 
 /**
- * Renders a photo with its edits to a JPEG in the background.
- * @param maxSize longest side in pixels; Infinity (default) = full resolution.
+ * Renders a photo with its edits to an image file in the background.
+ * @param options size and format; defaults to a full-resolution JPEG (DEFAULT_ENCODE).
  */
-export function renderInWorker(blob: Blob, edits: Edits, maxSize = Infinity): Promise<Blob> {
+export function renderInWorker(
+  blob: Blob,
+  edits: Edits,
+  options: Partial<EncodeOptions> = {},
+): Promise<Blob> {
   const id = nextId++
+  const request: RenderRequest = { id, blob, edits, options: { ...DEFAULT_ENCODE, ...options } }
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject })
-    getWorker().postMessage({ id, blob, edits, maxSize } satisfies RenderRequest)
+    getWorker().postMessage(request)
   })
 }

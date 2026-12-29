@@ -71,7 +71,7 @@ export function LibraryView({
   }
 
   // Save = export the selected photos at full resolution, with their edits.
-  const { exportPhotos, exporting, progressLabel } = useExport()
+  const { openExport, exportDialog, exporting, progressLabel } = useExport()
 
   const hasSelection = selection.selectedIds.length > 0
   useKeyboardShortcuts(
@@ -124,7 +124,7 @@ export function LibraryView({
         onSelectAll={selection.selectAll}
         onClearSelection={selection.clear}
         onFavorite={() => setFavorite(selection.selectedIds, !allSelectedAreFavorites)}
-        onSave={() => exportPhotos(selectedPhotos)}
+        onSave={() => openExport(selectedPhotos)}
         saving={exporting}
         saveLabel={progressLabel}
         onDelete={handleDelete}
@@ -153,6 +153,7 @@ export function LibraryView({
         }
       />
       <UploadDropzone>{renderContent()}</UploadDropzone>
+      {exportDialog}
     </>
   )
 }

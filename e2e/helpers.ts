@@ -97,3 +97,20 @@ export function jpegSize(bytes: Buffer): { width: number; height: number } {
   }
   throw new Error('Not a JPEG')
 }
+
+/** Confirms the export dialog (opened by Export or Save), optionally changing its settings first. */
+export async function confirmExport(
+  page: Page,
+  { format, size }: { format?: 'JPEG' | 'PNG'; size?: string } = {},
+) {
+  const dialog = page.getByRole('dialog')
+  if (format) await dialog.getByRole('button', { name: format, exact: true }).click()
+  if (size) await dialog.getByRole('button', { name: size, exact: true }).click()
+  await dialog.getByRole('button', { name: 'Export', exact: true }).click()
+}
+
+/** Width × height of a PNG, from its header. */
+export function pngSize(bytes: Buffer): { width: number; height: number } {
+  if (bytes.toString('ascii', 1, 4) !== 'PNG') throw new Error('Not a PNG')
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }
+}

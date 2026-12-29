@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { makeDng } from './fixtures/dng.ts'
 import {
+  confirmExport,
   expectBrightness,
   expectThumbnail,
   jpegSize,
@@ -33,10 +34,8 @@ test('a RAW (DNG) file is decoded, edited and exported', async ({ page }) => {
   })
   expect(before.right).toBeGreaterThan(before.left + 50)
 
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Export' }).click(),
-  ])
+  await page.getByRole('button', { name: 'Export' }).click()
+  const [download] = await Promise.all([page.waitForEvent('download'), confirmExport(page)])
   expect(download.suggestedFilename()).toBe('test-edited.jpg')
   expect(jpegSize(await readFile(await download.path()))).toEqual({ width: 240, height: 160 })
 })
