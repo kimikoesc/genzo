@@ -29,10 +29,10 @@ export function CompareView({ photo, pixels, mode }: CompareViewProps) {
   // The original keeps the crop and rotation, so both sides show the same
   // framing and zoom into the same spot. Memoized: a new object on every
   // render would start a new preview render on every scroll.
-  const { crop, rotation, straighten } = photo.edits
+  const { crop, rotation, straighten, cropAspect } = photo.edits
   const originalEdits = useMemo(
-    () => ({ ...DEFAULT_EDITS, crop, rotation, straighten }),
-    [crop, rotation, straighten],
+    () => ({ ...DEFAULT_EDITS, crop, rotation, straighten, cropAspect }),
+    [crop, rotation, straighten, cropAspect],
   )
   return (
     <div className={styles.compare}>
@@ -155,7 +155,8 @@ function InspirationPane({ photo, sync }: { photo: Photo; sync: ViewSync }) {
 
 /** The inspiration photo rendered with its own edits, like the main preview. */
 function InspirationPreview({ photo, sync }: { photo: Photo; sync: ViewSync }) {
-  const pixels = usePreviewPixels(photo.blob)
+  const { pixels, failed } = usePreviewPixels(photo.blob)
+  if (failed) return <p className={styles.empty}>Can't open {photo.name}.</p>
   if (!pixels) return <p className={styles.empty}>Loading…</p>
   return (
     <PreviewViewport

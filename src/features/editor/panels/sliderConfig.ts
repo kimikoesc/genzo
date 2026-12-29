@@ -2,7 +2,7 @@ import type { Edits } from '../../../lib/edits'
 
 /** Names of the Edits fields that hold a single number (exposure, contrast...). */
 export type NumericEditKey = {
-  [K in keyof Edits]: Edits[K] extends number ? K : never
+  [K in keyof Edits]-?: Edits[K] extends number ? K : never
 }[keyof Edits]
 
 /** Describes one slider. Panels list these instead of repeating <Slider> markup. */

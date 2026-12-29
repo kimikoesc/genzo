@@ -71,3 +71,13 @@ test('another library photo can be the inspiration', async ({ page }) => {
   await page.getByRole('group', { name: 'Library photos' }).getByRole('button').first().click()
   await expectBrightness(page.getByRole('img', { name: 'Inspiration: green.jpg' }), (b) => b > 0)
 })
+
+test('Develop remembers the last view', async ({ page }) => {
+  await page.getByRole('button', { name: 'Before / After' }).click()
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
+  await page.getByRole('button', { name: 'Develop', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Before' })).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'Develop', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Before' })).toBeVisible()
+})

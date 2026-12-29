@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { centeredCrop, lockedRatio, moveCrop, resizeCrop, resizeCropBy } from './crop'
+import {
+  centeredCrop,
+  lockedRatio,
+  moveCrop,
+  presetPixelRatio,
+  resizeCrop,
+  resizeCropBy,
+} from './crop'
 import { rotatedSize, straightenScale } from './geometry'
 
 const half = { x: 0.25, y: 0.25, width: 0.5, height: 0.5 }
@@ -89,5 +96,18 @@ describe('resizeCropBy', () => {
     expect(smaller.height).toBeCloseTo(0.4)
     const wider = resizeCropBy(crop, 0.1, 0, 2)
     expect(wider.width / wider.height).toBeCloseTo(2)
+  })
+})
+
+describe('presetPixelRatio', () => {
+  it('gives the exact pixel ratio, turned to the photo', () => {
+    expect(presetPixelRatio('1:1', 1.5)).toBe(1)
+    expect(presetPixelRatio('3:2', 1.5)).toBe(3 / 2)
+    expect(presetPixelRatio('3:2', 2 / 3)).toBe(2 / 3)
+  })
+
+  it('has no exact ratio for free-form or original', () => {
+    expect(presetPixelRatio('free', 1.5)).toBeNull()
+    expect(presetPixelRatio('original', 1.5)).toBeNull()
   })
 })

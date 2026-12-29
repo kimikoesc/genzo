@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, type ReactNode } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { DEFAULT_EDITS } from '../lib/edits'
 import { createPhoto, type Photo } from '../lib/photo'
 import { THUMBNAIL_SIZE } from '../lib/render'
@@ -118,17 +118,24 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
   // 4. Make a thumbnail for every photo that has none: new uploads, and photos
   //    saved before thumbnails existed. The render worker handles them one at
   //    a time in the background; each is saved with its photo.
+  //    Files that can't be decoded are remembered (until reload) so the UI can
+  //    say so, and so they aren't retried on every change.
   const thumbnailsInProgress = useRef(new Set<string>())
+  const [unreadable, setUnreadable] = useState<ReadonlySet<string>>(() => new Set())
   useEffect(() => {
     for (const photo of state.photos) {
-      if (photo.thumbnail || thumbnailsInProgress.current.has(photo.id)) continue
+      const skip = photo.thumbnail || unreadable.has(photo.id)
+      if (skip || thumbnailsInProgress.current.has(photo.id)) continue
       thumbnailsInProgress.current.add(photo.id)
       renderInWorker(photo.blob, DEFAULT_EDITS, THUMBNAIL_SIZE)
         .then((thumbnail) => dispatch({ type: 'SET_THUMBNAIL', id: photo.id, thumbnail }))
-        .catch((error) => console.error(`Could not make a thumbnail for ${photo.name}`, error))
+        .catch((error) => {
+          console.error(`Could not make a thumbnail for ${photo.name}`, error)
+          setUnreadable((ids) => new Set(ids).add(photo.id))
+        })
         .finally(() => thumbnailsInProgress.current.delete(photo.id))
     }
-  }, [state.photos])
+  }, [state.photos, unreadable])
 
   const value: PhotoContextValue = {
     photos: state.photos,
@@ -142,6 +149,7 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
     canUndo: (id) => (state.history[id]?.past.length ?? 0) > 0,
     canRedo: (id) => (state.history[id]?.future.length ?? 0) > 0,
     setInspiration: (id, inspirationId) => dispatch({ type: 'SET_INSPIRATION', id, inspirationId }),
+    isUnreadable: (id) => unreadable.has(id),
   }
 
   return <PhotoContext.Provider value={value}>{children}</PhotoContext.Provider>

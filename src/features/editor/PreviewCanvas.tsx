@@ -35,10 +35,10 @@ export function PreviewCanvas({ pixels, edits, label, className, style }: Previe
 
   // Crop and rotation only change when their own controls move, so cache the
   // result instead of redrawing the geometry on every color slider tick.
-  const { crop, rotation, straighten } = edits
+  const { crop, rotation, straighten, cropAspect } = edits
   const framed = useMemo(
-    () => applyGeometry(pixels, { crop, rotation, straighten }),
-    [pixels, crop, rotation, straighten],
+    () => applyGeometry(pixels, { crop, rotation, straighten, cropAspect }),
+    [pixels, crop, rotation, straighten, cropAspect],
   )
   const framedRef = useRef(framed)
 

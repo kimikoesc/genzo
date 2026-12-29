@@ -10,6 +10,7 @@ describe('pastableEdits', () => {
     crop: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 },
     rotation: 90,
     straighten: 3,
+    cropAspect: 1,
   }
 
   it('keeps the color and tone settings', () => {
@@ -24,5 +25,6 @@ describe('pastableEdits', () => {
     expect(pasted).not.toHaveProperty('crop')
     expect(pasted).not.toHaveProperty('rotation')
     expect(pasted).not.toHaveProperty('straighten')
+    expect(pasted).not.toHaveProperty('cropAspect')
   })
 })

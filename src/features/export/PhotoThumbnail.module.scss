@@ -1,0 +1,11 @@
+@use '../../styles/variables' as *;
+
+/* Shown in place of the thumbnail when the file can't be decoded. */
+.unreadable {
+  display: grid;
+  place-items: center;
+  padding: $space-1;
+  font-size: $font-size-sm;
+  text-align: center;
+  color: var(--color-text-muted);
+}

@@ -25,12 +25,8 @@ test('Develop exports the cropped photo at full resolution', async ({ page }) =>
     page.getByRole('button', { name: 'Export' }).click(),
   ])
   expect(download.suggestedFilename()).toBe('wide-edited.jpg')
-  // Full resolution: the 1:1 crop of a 3000×2000 photo, not the 1600px preview.
-  // The crop ratio comes from the 1600×1067 preview, whose aspect is rounded,
-  // so the full-size result can be 1px off.
-  const { width, height } = jpegSize(await readFile(await download.path()))
-  expect(height).toBe(2000)
-  expect(Math.abs(width - 2000)).toBeLessThanOrEqual(1)
+  // Full resolution, and exactly square: the 1:1 crop of a 3000×2000 photo.
+  expect(jpegSize(await readFile(await download.path()))).toEqual({ width: 2000, height: 2000 })
 })
 
 test('Library Save exports every selected photo', async ({ page }) => {

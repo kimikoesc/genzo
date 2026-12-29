@@ -17,6 +17,8 @@ export interface PhotoContextValue {
   canRedo: (id: string) => boolean
   /** Uses another library photo as this photo's inspiration, or removes it with undefined. */
   setInspiration: (id: string, inspirationId: string | undefined) => void
+  /** True when a photo's file couldn't be decoded (e.g. an unsupported RAW format). */
+  isUnreadable: (id: string) => boolean
 }
 
 export const PhotoContext = createContext<PhotoContextValue | null>(null)

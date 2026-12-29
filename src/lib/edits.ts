@@ -47,6 +47,12 @@ export interface Edits {
   crop: CropRect
   rotation: 0 | 90 | 180 | 270 // quarter turns
   straighten: number // -45 to 45 degrees
+  /**
+   * Width / height in pixels of a locked crop ratio (e.g. 1 for 1:1), if one was
+   * chosen. The crop rectangle alone can't keep a ratio exact at every resolution
+   * (it's made on the rounded preview), so the output size snaps to this.
+   */
+  cropAspect?: number
 
   // White balance
   temperature: number // -100 (cool) to 100 (warm)
