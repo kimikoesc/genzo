@@ -4,13 +4,8 @@ import type { Edits } from '../../lib/edits'
 import { framedSize } from '../../lib/geometry'
 import type { PixelData } from '../../lib/pipeline/types'
 import { PreviewCanvas } from './PreviewCanvas'
+import type { ViewCenter, ViewSync, Zoom } from './useViewSync'
 import styles from './PreviewViewport.module.scss'
-
-/**
- * 'fit' shows the whole photo. A number is the zoom factor in screen pixels per
- * preview pixel, so 1 = "100%" (1:1).
- */
-type Zoom = 'fit' | number
 
 const ZOOM_STEP = 1.25
 /**
@@ -23,10 +18,23 @@ const MIN_ZOOM = 0.1
 const MAX_ZOOM = 8
 const clampZoom = (zoom: number) => Math.min(Math.max(zoom, MIN_ZOOM), MAX_ZOOM)
 
+/** The point of the photo at the middle of the view, as 0–1 fractions of the scrollable size. */
+function readCenter(v: HTMLDivElement | null): ViewCenter | null {
+  if (!v) return null
+  return {
+    x: (v.scrollLeft + v.clientWidth / 2) / v.scrollWidth,
+    y: (v.scrollTop + v.clientHeight / 2) / v.scrollHeight,
+  }
+}
+
 export interface PreviewViewportProps {
   pixels: PixelData
   edits: Edits
   label: string
+  /** Share zoom and pan with other viewports (see useViewSync). Omit for an independent view. */
+  sync?: ViewSync
+  /** Show the zoom buttons. In a synced group, one set of buttons is enough. */
+  showControls?: boolean
 }
 
 /**
@@ -35,9 +43,17 @@ export interface PreviewViewportProps {
  * - Fit / 1:1 buttons, or double-click to toggle between them
  * - drag to pan while zoomed in (scrollbars and trackpad scrolling also work)
  */
-export function PreviewViewport({ pixels, edits, label }: PreviewViewportProps) {
+export function PreviewViewport({
+  pixels,
+  edits,
+  label,
+  sync,
+  showControls = true,
+}: PreviewViewportProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
-  const [zoom, setZoom] = useState<Zoom>('fit')
+  const [ownZoom, setOwnZoom] = useState<Zoom>('fit')
+  const zoom = sync ? sync.zoom : ownZoom
+  const setZoom = sync ? sync.setZoom : setOwnZoom
   // The canvas shows the cropped/rotated image, so size it from that, not from
   // the uncropped preview (that would stretch the photo).
   const { crop, rotation, straighten } = edits
@@ -45,25 +61,30 @@ export function PreviewViewport({ pixels, edits, label }: PreviewViewportProps) 
 
   // Point of the photo at the center of the view (0–1 of the scrollable size),
   // saved before a zoom and restored after, so zooming doesn't jump to a corner.
-  const centerRef = useRef<{ x: number; y: number } | null>(null)
+  const centerRef = useRef<ViewCenter | null>(null)
 
   const rememberCenter = () => {
-    const v = viewportRef.current
-    if (!v) return
-    centerRef.current = {
-      x: (v.scrollLeft + v.clientWidth / 2) / v.scrollWidth,
-      y: (v.scrollTop + v.clientHeight / 2) / v.scrollHeight,
-    }
+    centerRef.current = readCenter(viewportRef.current)
   }
 
+  // After a zoom (or when a synced viewport scrolled), scroll to the target center.
+  const syncedCenter = sync?.center
   useLayoutEffect(() => {
     const v = viewportRef.current
-    const center = centerRef.current
-    if (!v || !center) return
-    v.scrollLeft = center.x * v.scrollWidth - v.clientWidth / 2
-    v.scrollTop = center.y * v.scrollHeight - v.clientHeight / 2
+    const center = centerRef.current ?? syncedCenter
     centerRef.current = null
-  }, [zoom])
+    if (!v || !center) return
+    const left = center.x * v.scrollWidth - v.clientWidth / 2
+    const top = center.y * v.scrollHeight - v.clientHeight / 2
+    // Skip tiny moves, so synced panes don't keep nudging each other.
+    if (Math.abs(v.scrollLeft - left) > 1) v.scrollLeft = left
+    if (Math.abs(v.scrollTop - top) > 1) v.scrollTop = top
+  }, [zoom, syncedCenter])
+
+  const handleScroll = () => {
+    const center = readCenter(viewportRef.current)
+    if (sync && center) sync.setCenter(center)
+  }
 
   /** The scale "fit" mode currently shows at; needed to zoom in/out starting from fit. */
   const fitScale = useCallback(() => {
@@ -74,10 +95,10 @@ export function PreviewViewport({ pixels, edits, label }: PreviewViewportProps) 
 
   const zoomBy = useCallback(
     (factor: number) => {
-      rememberCenter()
+      centerRef.current = readCenter(viewportRef.current)
       setZoom((z) => clampZoom((z === 'fit' ? fitScale() : z) * factor))
     },
-    [fitScale],
+    [fitScale, setZoom],
   )
 
   const setZoomKeepingCenter = (next: Zoom) => {
@@ -135,6 +156,7 @@ export function PreviewViewport({ pixels, edits, label }: PreviewViewportProps) 
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onDoubleClick={() => setZoomKeepingCenter(isFit ? 1 : 'fit')}
+        onScroll={handleScroll}
       >
         <PreviewCanvas
           pixels={pixels}
@@ -145,21 +167,23 @@ export function PreviewViewport({ pixels, edits, label }: PreviewViewportProps) 
         />
       </div>
 
-      <div className={styles.controls}>
-        <IconButton label="Zoom out" onClick={() => zoomBy(1 / ZOOM_STEP)}>
-          −
-        </IconButton>
-        <span className={styles.zoomLevel}>{isFit ? 'Fit' : `${Math.round(zoom * 100)}%`}</span>
-        <IconButton label="Zoom in" onClick={() => zoomBy(ZOOM_STEP)}>
-          +
-        </IconButton>
-        <Button variant="ghost" onClick={() => setZoomKeepingCenter('fit')} disabled={isFit}>
-          Fit
-        </Button>
-        <Button variant="ghost" onClick={() => setZoomKeepingCenter(1)} disabled={zoom === 1}>
-          1:1
-        </Button>
-      </div>
+      {showControls && (
+        <div className={styles.controls}>
+          <IconButton label="Zoom out" onClick={() => zoomBy(1 / ZOOM_STEP)}>
+            −
+          </IconButton>
+          <span className={styles.zoomLevel}>{isFit ? 'Fit' : `${Math.round(zoom * 100)}%`}</span>
+          <IconButton label="Zoom in" onClick={() => zoomBy(ZOOM_STEP)}>
+            +
+          </IconButton>
+          <Button variant="ghost" onClick={() => setZoomKeepingCenter('fit')} disabled={isFit}>
+            Fit
+          </Button>
+          <Button variant="ghost" onClick={() => setZoomKeepingCenter(1)} disabled={zoom === 1}>
+            1:1
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

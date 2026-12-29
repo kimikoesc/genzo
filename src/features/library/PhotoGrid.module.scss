@@ -6,3 +6,10 @@
   gap: $space-3;
   padding: $space-4;
 }
+
+// Narrow screens: smaller cards, so a phone still shows two columns.
+@media (max-width: $breakpoint-narrow) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  }
+}

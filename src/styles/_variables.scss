@@ -19,3 +19,6 @@ $font-size-md: 0.875rem;
 
 $control-height: 2rem;
 $transition-fast: 120ms ease;
+
+/** Below this width (phones, narrow windows), layouts stack instead of sitting side by side. */
+$breakpoint-narrow: 48rem;

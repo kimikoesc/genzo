@@ -1,11 +1,12 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '../../../components/ui'
 import { DEFAULT_EDITS } from '../../../lib/edits'
 import type { Photo } from '../../../lib/photo'
 import type { PixelData } from '../../../lib/pipeline/types'
 import { usePhotos } from '../../../state/photoContext'
 import { PhotoThumbnail } from '../../export/PhotoThumbnail'
-import { PreviewCanvas } from '../PreviewCanvas'
+import { PreviewViewport } from '../PreviewViewport'
+import { useViewSync, type ViewSync } from '../useViewSync'
 import { usePreviewPixels } from '../usePreviewPixels'
 import styles from './CompareView.module.scss'
 
@@ -23,26 +24,37 @@ export interface CompareViewProps {
  * library photo, with its edits, whose look you are trying to match.
  */
 export function CompareView({ photo, pixels, mode }: CompareViewProps) {
+  // Both panes zoom and scroll together; the zoom buttons sit in the right pane.
+  const sync = useViewSync()
+  // The original keeps the crop and rotation, so both sides show the same
+  // framing and zoom into the same spot. Memoized: a new object on every
+  // render would start a new preview render on every scroll.
+  const { crop, rotation, straighten } = photo.edits
+  const originalEdits = useMemo(
+    () => ({ ...DEFAULT_EDITS, crop, rotation, straighten }),
+    [crop, rotation, straighten],
+  )
   return (
     <div className={styles.compare}>
       {mode === 'before-after' ? (
         <Pane label="Before">
-          <PreviewCanvas
+          <PreviewViewport
             pixels={pixels}
-            edits={DEFAULT_EDITS}
+            edits={originalEdits}
             label={`Original ${photo.name}`}
-            className={styles.media}
+            sync={sync}
+            showControls={false}
           />
         </Pane>
       ) : (
-        <InspirationPane photo={photo} />
+        <InspirationPane photo={photo} sync={sync} />
       )}
       <Pane label="After">
-        <PreviewCanvas
+        <PreviewViewport
           pixels={pixels}
           edits={photo.edits}
           label={`Edited ${photo.name}`}
-          className={styles.media}
+          sync={sync}
         />
       </Pane>
     </div>
@@ -74,7 +86,7 @@ function Pane({
  * Left pane in inspiration mode: the chosen library photo, or a picker to
  * choose one. Any photo in the library except this one can be the inspiration.
  */
-function InspirationPane({ photo }: { photo: Photo }) {
+function InspirationPane({ photo, sync }: { photo: Photo; sync: ViewSync }) {
   const { photos, setInspiration } = usePhotos()
   const [picking, setPicking] = useState(false)
   const inspiration = photos.find((p) => p.id === photo.inspirationId)
@@ -136,21 +148,22 @@ function InspirationPane({ photo }: { photo: Photo }) {
         </div>
       }
     >
-      <InspirationPreview photo={inspiration} />
+      <InspirationPreview photo={inspiration} sync={sync} />
     </Pane>
   )
 }
 
 /** The inspiration photo rendered with its own edits, like the main preview. */
-function InspirationPreview({ photo }: { photo: Photo }) {
+function InspirationPreview({ photo, sync }: { photo: Photo; sync: ViewSync }) {
   const pixels = usePreviewPixels(photo.blob)
   if (!pixels) return <p className={styles.empty}>Loading…</p>
   return (
-    <PreviewCanvas
+    <PreviewViewport
       pixels={pixels}
       edits={photo.edits}
       label={`Inspiration: ${photo.name}`}
-      className={styles.media}
+      sync={sync}
+      showControls={false}
     />
   )
 }

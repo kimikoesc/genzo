@@ -91,3 +91,43 @@
   grid-area: filmstrip;
   min-width: 0; // lets the filmstrip scroll horizontally instead of widening the grid
 }
+
+// Narrow screens: photo on top, filmstrip under it, adjustments below that.
+@media (max-width: $breakpoint-narrow) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto 40%;
+    grid-template-areas:
+      'canvas'
+      'filmstrip'
+      'sidebar';
+  }
+
+  .canvasArea {
+    gap: $space-2;
+    padding: $space-2;
+  }
+
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: $space-2;
+  }
+
+  .viewSwitch {
+    grid-column: 1;
+    width: 100%;
+  }
+
+  .backgroundPicker {
+    justify-self: center;
+  }
+
+  .stage {
+    padding: $space-1;
+  }
+
+  .sidebar {
+    border-top: 1px solid var(--color-border);
+    border-left: none;
+  }
+}

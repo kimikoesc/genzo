@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_EDITS, type Edits } from '../../edits'
 import type { FloatImage } from '../types'
-import { color, luminance } from './color'
+import { color, luminance, skinWeight } from './color'
 
 /** Runs the stage on one pixel and returns its new [r, g, b]. */
 function run(pixel: number[], changes: Partial<Edits>): number[] {
@@ -13,7 +13,7 @@ function run(pixel: number[], changes: Partial<Edits>): number[] {
 /** Distance between the brightest and darkest channel: 0 for gray. */
 const spread = ([r, g, b]: number[]) => Math.max(r, g, b) - Math.min(r, g, b)
 
-const muted = [0.55, 0.5, 0.45] // dull beige
+const muted = [0.45, 0.5, 0.55] // dull blue-gray (not skin-like)
 const vivid = [0.9, 0.2, 0.1] // strong red
 
 describe('color', () => {
@@ -41,5 +41,27 @@ describe('color', () => {
   it('never changes a gray pixel', () => {
     const [r, g, b] = run([0.5, 0.5, 0.5], { saturation: 100, vibrance: 100 })
     expect([r, g, b].every((v) => Math.abs(v - 0.5) < 1e-6)).toBe(true)
+  })
+
+  it('raising vibrance boosts skin tones less than other colors of the same saturation', () => {
+    const skin = [0.8, 0.6, 0.45]
+    const blue = [0.45, 0.6, 0.8]
+    const skinGain = spread(run(skin, { vibrance: 100 })) / spread(skin)
+    const blueGain = spread(run(blue, { vibrance: 100 })) / spread(blue)
+    expect(skinGain).toBeGreaterThan(1)
+    expect(skinGain).toBeLessThan(blueGain)
+  })
+
+  it('lowering vibrance mutes skin like any other color', () => {
+    const skin = [0.8, 0.6, 0.45]
+    const blue = [0.45, 0.6, 0.8]
+    expect(spread(run(skin, { vibrance: -50 }))).toBeCloseTo(spread(run(blue, { vibrance: -50 })))
+  })
+
+  it('skinWeight is high for orange skin hues and 0 for other hues and grays', () => {
+    expect(skinWeight(0.8, 0.6, 0.45)).toBeGreaterThan(0.9)
+    expect(skinWeight(0.2, 0.4, 0.8)).toBe(0)
+    expect(skinWeight(0.9, 0.1, 0.1)).toBe(0) // pure red
+    expect(skinWeight(0.5, 0.5, 0.5)).toBe(0)
   })
 })

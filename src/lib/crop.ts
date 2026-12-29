@@ -61,6 +61,26 @@ export function resizeCrop(
   }
 }
 
+/**
+ * Grows or shrinks the crop box from its bottom-right corner by (dx, dy), as
+ * the keyboard does. With a locked ratio both sides change together, so a
+ * single arrow key can shrink the box too.
+ */
+export function resizeCropBy(
+  crop: CropRect,
+  dx: number,
+  dy: number,
+  ratio: number | null,
+): CropRect {
+  if (ratio !== null) {
+    const widthChange = dx || dy * ratio
+    dx = widthChange
+    dy = widthChange / ratio
+  }
+  const corner = { x: crop.x + crop.width + dx, y: crop.y + crop.height + dy }
+  return resizeCrop(crop, 'se', corner, ratio)
+}
+
 /** The largest crop with the given ratio (0–1 frame units), centered in the frame. */
 export function centeredCrop(ratio: number): CropRect {
   const width = ratio >= 1 ? 1 : ratio
