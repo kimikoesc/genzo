@@ -7,6 +7,7 @@ import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
 import { useTheme } from './hooks/useTheme'
 import type { Edits } from './lib/edits'
 import type { EditsClipboard } from './lib/editsClipboard'
+import { usePresets } from './hooks/usePresets'
 import { usePhotos } from './state/photoContext'
 import styles from './App.module.scss'
 
@@ -29,6 +30,7 @@ function App() {
   // Copied edits live here so Library and Develop share one clipboard.
   const [copiedEdits, setCopiedEdits] = useState<Edits | null>(null)
   const clipboard: EditsClipboard = { copied: copiedEdits, copy: setCopiedEdits }
+  const presets = usePresets()
 
   // Lightroom's module keys: G = grid (Library), D = Develop.
   useKeyboardShortcuts({ g: () => setView('library'), d: () => setView('develop') })
@@ -68,12 +70,18 @@ function App() {
           onActivatePhoto={setActiveId}
           onOpenPhoto={openInDevelop}
           clipboard={clipboard}
+          presets={presets}
         />
       </div>
 
       {view === 'develop' &&
         (activePhoto ? (
-          <EditorView photo={activePhoto} onSelectPhoto={setActiveId} clipboard={clipboard} />
+          <EditorView
+            photo={activePhoto}
+            onSelectPhoto={setActiveId}
+            clipboard={clipboard}
+            presets={presets}
+          />
         ) : (
           <p className={styles.empty}>Upload photos in the Library to start developing.</p>
         ))}

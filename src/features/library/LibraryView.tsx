@@ -6,6 +6,8 @@ import { EditActions } from '../editor/EditActions'
 import { HistoryActions } from '../editor/HistoryActions'
 import { useExport } from '../export/useExport'
 import { usePhotos } from '../../state/photoContext'
+import type { Presets } from '../../hooks/usePresets'
+import { PresetSelect } from '../presets/PresetSelect'
 import { LibraryToolbar, type LibraryFilter } from './LibraryToolbar'
 import { PhotoGrid } from './PhotoGrid'
 import { UploadDropzone } from './UploadDropzone'
@@ -24,9 +26,16 @@ export interface LibraryViewProps {
   /** A photo was double-clicked: open it in Develop right away. */
   onOpenPhoto: (id: string) => void
   clipboard: EditsClipboard
+  presets: Presets
 }
 
-export function LibraryView({ active, onActivatePhoto, onOpenPhoto, clipboard }: LibraryViewProps) {
+export function LibraryView({
+  active,
+  onActivatePhoto,
+  onOpenPhoto,
+  clipboard,
+  presets,
+}: LibraryViewProps) {
   const { photos, loaded, deletePhotos, setFavorite, updateEdits, undo, redo, canUndo, canRedo } =
     usePhotos()
   const [filter, setFilter] = useState<LibraryFilter>('all')
@@ -134,6 +143,11 @@ export function LibraryView({ active, onActivatePhoto, onOpenPhoto, clipboard }:
               canCopy={selectedPhotos.length === 1}
               canPaste={clipboard.copied !== null && selectedPhotos.length > 0}
               canReset={selectedPhotos.length > 0}
+            />
+            <PresetSelect
+              presets={presets.presets}
+              onApply={(preset) => updateEdits(selection.selectedIds, preset.edits)}
+              disabled={selectedPhotos.length === 0}
             />
           </>
         }
