@@ -81,3 +81,17 @@ test('Develop remembers the last view', async ({ page }) => {
   await page.getByRole('button', { name: 'Develop', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Before' })).toBeVisible()
 })
+
+test('the histogram follows the edits', async ({ page }) => {
+  // The gray photo is one tall bar; find where its top edge starts.
+  const peak = () =>
+    page
+      .getByRole('img', { name: 'Histogram' })
+      .locator('path')
+      .first()
+      .evaluate((path) => Number(/L(\d+) 0\.0/.exec(path.getAttribute('d') ?? '')?.[1]))
+  await expect.poll(peak).toBeGreaterThan(120)
+  expect(await peak()).toBeLessThan(136)
+  await page.getByLabel('Exposure').fill('1')
+  await expect.poll(peak).toBeGreaterThan(150)
+})

@@ -27,6 +27,12 @@
   /* Controls */
   --color-control-track: #444444;
   --color-control-thumb: #d0d0d0;
+
+  /* Histogram: drawn on a dark well in both themes so the channels can blend */
+  --color-histogram-bg: #111111;
+  --color-histogram-red: rgb(230 70 70 / 85%);
+  --color-histogram-green: rgb(70 200 90 / 85%);
+  --color-histogram-blue: rgb(70 120 240 / 85%);
 }
 
 [data-theme='light'] {

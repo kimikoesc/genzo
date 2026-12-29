@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '../../../components/ui'
 import { DEFAULT_EDITS } from '../../../lib/edits'
 import type { Photo } from '../../../lib/photo'
+import type { Histogram } from '../../../lib/pipeline/histogram'
 import type { SourceImage } from '../../../lib/pipeline/types'
 import { usePhotos } from '../../../state/photoContext'
 import { PhotoThumbnail } from '../../export/PhotoThumbnail'
@@ -16,6 +17,8 @@ export interface CompareViewProps {
   photo: Photo
   pixels: SourceImage
   mode: CompareMode
+  /** Called with the edited side's histogram on every render. */
+  onHistogram?: (histogram: Histogram) => void
 }
 
 /**
@@ -23,7 +26,7 @@ export interface CompareViewProps {
  * left side is either the untouched original (before/after) or another
  * library photo, with its edits, whose look you are trying to match.
  */
-export function CompareView({ photo, pixels, mode }: CompareViewProps) {
+export function CompareView({ photo, pixels, mode, onHistogram }: CompareViewProps) {
   // Both panes zoom and scroll together; the zoom buttons sit in the right pane.
   const sync = useViewSync()
   // The original keeps the crop and rotation, so both sides show the same
@@ -55,6 +58,7 @@ export function CompareView({ photo, pixels, mode }: CompareViewProps) {
           edits={photo.edits}
           label={`Edited ${photo.name}`}
           sync={sync}
+          onHistogram={onHistogram}
         />
       </Pane>
     </div>

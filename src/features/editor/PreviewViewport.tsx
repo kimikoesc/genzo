@@ -3,6 +3,7 @@ import { Button, IconButton } from '../../components/ui'
 import type { Edits } from '../../lib/edits'
 import { framedSize } from '../../lib/geometry'
 import type { SourceImage } from '../../lib/pipeline/types'
+import type { Histogram } from '../../lib/pipeline/histogram'
 import { PreviewCanvas } from './PreviewCanvas'
 import type { ViewCenter, ViewSync, Zoom } from './useViewSync'
 import styles from './PreviewViewport.module.scss'
@@ -35,6 +36,8 @@ export interface PreviewViewportProps {
   sync?: ViewSync
   /** Show the zoom buttons. In a synced group, one set of buttons is enough. */
   showControls?: boolean
+  /** Called with the histogram of every render (see PreviewCanvas). */
+  onHistogram?: (histogram: Histogram) => void
 }
 
 /**
@@ -49,6 +52,7 @@ export function PreviewViewport({
   label,
   sync,
   showControls = true,
+  onHistogram,
 }: PreviewViewportProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const [ownZoom, setOwnZoom] = useState<Zoom>('fit')
@@ -162,6 +166,7 @@ export function PreviewViewport({
           pixels={pixels}
           edits={edits}
           label={label}
+          onHistogram={onHistogram}
           className={isFit ? styles.fit : styles.canvas}
           style={isFit ? undefined : { width: size.width * zoom, height: size.height * zoom }}
         />

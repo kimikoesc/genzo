@@ -3,12 +3,14 @@ import { lockedRatio, presetPixelRatio, type AspectPreset } from '../../lib/crop
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
 import { useStoredState } from '../../hooks/useStoredState'
 import { DEFAULT_EDITS, type Edits } from '../../lib/edits'
+import type { Histogram as HistogramData } from '../../lib/pipeline/histogram'
 import { pastableEdits, type EditsClipboard } from '../../lib/editsClipboard'
 import { rotatedSize } from '../../lib/geometry'
 import type { Photo } from '../../lib/photo'
 import { Button, SegmentedControl, SwatchPicker } from '../../components/ui'
 import { usePhotos } from '../../state/photoContext'
 import { CompareView, type CompareMode } from './compare/CompareView'
+import { Histogram } from './Histogram'
 import { CropPanel } from './crop/CropPanel'
 import { EditActions } from './EditActions'
 import { HistoryActions } from './HistoryActions'
@@ -57,6 +59,10 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
     () => 'edited',
   )
   const previewBackground = usePreviewBackground()
+  // The latest render's histogram, tagged with its photo so a switch never
+  // shows the previous photo's graph. In crop mode it keeps the last one.
+  const [histogram, setHistogram] = useState<{ photoId: string; data: HistogramData } | null>(null)
+  const handleHistogram = (data: HistogramData) => setHistogram({ photoId: photo.id, data })
   const { exportPhotos, exporting, progressLabel } = useExport()
 
   const copyEdits = () => clipboard.copy(photo.edits)
@@ -112,7 +118,11 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
         />
       )
     }
-    if (viewMode !== 'edited') return <CompareView photo={photo} pixels={pixels} mode={viewMode} />
+    if (viewMode !== 'edited') {
+      return (
+        <CompareView photo={photo} pixels={pixels} mode={viewMode} onHistogram={handleHistogram} />
+      )
+    }
     return (
       // key: a new photo starts back at "Fit" zoom.
       <PreviewViewport
@@ -120,6 +130,7 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
         pixels={pixels}
         edits={photo.edits}
         label={`Edited ${photo.name}`}
+        onHistogram={handleHistogram}
       />
     )
   }
@@ -156,6 +167,7 @@ export function EditorView({ photo, onSelectPhoto, clipboard }: EditorViewProps)
 
       <aside className={styles.sidebar} aria-label="Adjustments">
         <div className={styles.sidebarHeader}>
+          <Histogram histogram={histogram?.photoId === photo.id ? histogram.data : null} />
           <div className={styles.titleRow}>
             <h2 className={styles.name}>{photo.name}</h2>
             <HistoryActions

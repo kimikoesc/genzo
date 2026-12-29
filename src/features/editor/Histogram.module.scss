@@ -1,0 +1,28 @@
+@use '../../styles/variables' as *;
+
+.histogram {
+  display: block;
+  width: 100%;
+  height: 4rem;
+  border-radius: $radius-sm;
+  background: var(--color-histogram-bg);
+}
+
+.red,
+.green,
+.blue {
+  // "screen" adds light: red + green + blue overlapping shows as gray/white.
+  mix-blend-mode: screen;
+}
+
+.red {
+  fill: var(--color-histogram-red);
+}
+
+.green {
+  fill: var(--color-histogram-green);
+}
+
+.blue {
+  fill: var(--color-histogram-blue);
+}

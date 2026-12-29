@@ -7,6 +7,7 @@
  */
 import { scaleImage } from './loadImage'
 import { applyEdits } from './pipeline/applyEdits'
+import { computeHistogram } from './pipeline/histogram'
 import type { SourceImage } from './pipeline/types'
 import type { PreviewRequest, PreviewResult } from './previewClient'
 
@@ -23,7 +24,11 @@ self.onmessage = (event: MessageEvent<PreviewRequest>) => {
   if (!full || !draft) return
 
   const pixels = applyEdits(request.draft ? draft : full, request.edits)
-  const result: PreviewResult = { version: request.version, pixels }
-  // Transfer the buffer instead of copying it: the main thread gets it for free.
-  self.postMessage(result, { transfer: [pixels.data.buffer] })
+  const histogram = computeHistogram(pixels)
+  const result: PreviewResult = { version: request.version, pixels, histogram }
+  // Transfer the buffers instead of copying them: the main thread gets them for free.
+  const { red, green, blue } = histogram
+  self.postMessage(result, {
+    transfer: [pixels.data.buffer, red.buffer, green.buffer, blue.buffer],
+  })
 }
