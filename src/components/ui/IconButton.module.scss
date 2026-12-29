@@ -28,6 +28,9 @@
   }
 }
 
-.active {
+// Listed after :hover and just as specific, so an active button (e.g. a
+// favorited star) stays in the accent color under the mouse too.
+.active,
+.active:hover:not(:disabled) {
   color: var(--color-accent);
 }

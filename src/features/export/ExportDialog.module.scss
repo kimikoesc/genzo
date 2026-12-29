@@ -1,0 +1,8 @@
+@use '../../styles/variables' as *;
+
+// Matches the slider labels, so all three settings read alike.
+.caption {
+  margin-bottom: -$space-2; // sit close to the control it names
+  color: var(--color-text-muted);
+  font-size: $font-size-sm;
+}

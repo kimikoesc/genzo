@@ -127,7 +127,7 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
       const skip = photo.thumbnail || unreadable.has(photo.id)
       if (skip || thumbnailsInProgress.current.has(photo.id)) continue
       thumbnailsInProgress.current.add(photo.id)
-      renderInWorker(photo.blob, DEFAULT_EDITS, THUMBNAIL_SIZE)
+      renderInWorker(photo.blob, DEFAULT_EDITS, { maxSize: THUMBNAIL_SIZE })
         .then((thumbnail) => dispatch({ type: 'SET_THUMBNAIL', id: photo.id, thumbnail }))
         .catch((error) => {
           console.error(`Could not make a thumbnail for ${photo.name}`, error)

@@ -43,3 +43,23 @@ test('keyboard: select all, then clear', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(page.getByText('0 of 2 selected')).toBeVisible()
 })
+
+test('a favorite star stays highlighted under the mouse', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add to favorites' }).first().click()
+  const star = page.getByRole('button', { name: 'Remove from favorites' })
+  await star.hover()
+  const color = (el: Element) => getComputedStyle(el).color
+  const accent = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim(),
+  )
+  // Compare through the browser, which turns both into rgb(...).
+  const expected = await page.evaluate((c) => {
+    const probe = document.createElement('span')
+    probe.style.color = c
+    document.body.append(probe)
+    const value = getComputedStyle(probe).color
+    probe.remove()
+    return value
+  }, accent)
+  expect(await star.evaluate(color)).toBe(expected)
+})

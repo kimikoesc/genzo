@@ -68,7 +68,7 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
   // shows the previous photo's graph. In crop mode it keeps the last one.
   const [histogram, setHistogram] = useState<{ photoId: string; data: HistogramData } | null>(null)
   const handleHistogram = (data: HistogramData) => setHistogram({ photoId: photo.id, data })
-  const { exportPhotos, exporting, progressLabel } = useExport()
+  const { openExport, exportDialog, exporting, progressLabel } = useExport()
 
   const copyEdits = () => clipboard.copy(photo.edits)
   const pasteEdits = () => {
@@ -204,7 +204,7 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
               canUndo={canUndo(photo.id)}
               canRedo={canRedo(photo.id)}
             />
-            <Button variant="primary" onClick={() => exportPhotos([photo])} disabled={exporting}>
+            <Button variant="primary" onClick={() => openExport([photo])} disabled={exporting}>
               {progressLabel ?? 'Export'}
             </Button>
           </div>
@@ -239,6 +239,8 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
         <DetailPanel edits={photo.edits} onChange={handleChange} />
         <EffectsPanel edits={photo.edits} onChange={handleChange} />
       </aside>
+
+      {exportDialog}
 
       <div className={styles.filmstrip}>
         <Filmstrip photos={photos} currentId={photo.id} onSelect={onSelectPhoto} />
