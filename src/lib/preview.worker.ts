@@ -5,19 +5,19 @@
  * It keeps the photo's pixels between renders, so each render request only
  * carries the edits. See previewClient.ts for the main-thread side.
  */
-import { scalePixels } from './loadImage'
+import { scaleImage } from './loadImage'
 import { applyEdits } from './pipeline/applyEdits'
-import type { PixelData } from './pipeline/types'
+import type { SourceImage } from './pipeline/types'
 import type { PreviewRequest, PreviewResult } from './previewClient'
 
-let full: PixelData | null = null
-let draft: PixelData | null = null
+let full: SourceImage | null = null
+let draft: SourceImage | null = null
 
 self.onmessage = (event: MessageEvent<PreviewRequest>) => {
   const request = event.data
   if (request.type === 'source') {
     full = request.pixels
-    draft = scalePixels(full, request.draftSize)
+    draft = scaleImage(full, request.draftSize)
     return
   }
   if (!full || !draft) return

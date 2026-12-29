@@ -5,7 +5,13 @@ import { hsl } from './stages/hsl'
 import { light } from './stages/light'
 import { toneCurve } from './stages/toneCurve'
 import { whiteBalance } from './stages/whiteBalance'
-import type { FloatImage, PixelData, Stage } from './types'
+import {
+  isFloatImage,
+  type FloatImage,
+  type PixelData,
+  type SourceImage,
+  type Stage,
+} from './types'
 
 /**
  * The adjustment stages, run in this order (same order as Lightroom).
@@ -80,7 +86,14 @@ export function toPixelData({ data, width, height }: FloatImage): PixelData {
  * Applies all edits to a copy of the source pixels. The source is never changed,
  * so the same original can be re-rendered on every slider move.
  */
-export function applyEdits(source: PixelData, edits: Edits): PixelData {
+export function applyEdits(source: SourceImage, edits: Edits): PixelData {
+  if (isFloatImage(source)) {
+    // RAW: values aren't limited to 256 steps, so the lookup-table shortcut
+    // doesn't apply; every stage runs on a copy of the floats.
+    const image: FloatImage = { ...source, data: source.data.slice() }
+    for (const stage of STAGES) stage(image, edits)
+    return toPixelData(image)
+  }
   const image = toFloatImage(source, channelTable(edits))
   for (const stage of PER_PIXEL_STAGES) stage(image, edits)
   return toPixelData(image)

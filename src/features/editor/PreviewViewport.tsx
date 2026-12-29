@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Pointer
 import { Button, IconButton } from '../../components/ui'
 import type { Edits } from '../../lib/edits'
 import { framedSize } from '../../lib/geometry'
-import type { PixelData } from '../../lib/pipeline/types'
+import type { SourceImage } from '../../lib/pipeline/types'
 import { PreviewCanvas } from './PreviewCanvas'
 import type { ViewCenter, ViewSync, Zoom } from './useViewSync'
 import styles from './PreviewViewport.module.scss'
@@ -28,7 +28,7 @@ function readCenter(v: HTMLDivElement | null): ViewCenter | null {
 }
 
 export interface PreviewViewportProps {
-  pixels: PixelData
+  pixels: SourceImage
   edits: Edits
   label: string
   /** Share zoom and pan with other viewports (see useViewSync). Omit for an independent view. */

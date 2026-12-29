@@ -15,6 +15,8 @@ they are stored in IndexedDB and every edit is computed on the device.
   - Compare original vs edited, or another library photo (as inspiration) vs the edit, side by side.
   - Preview background colors; light and dark theme.
 - **Undo/redo** per photo; a whole slider drag is one step.
+- **RAW files** (CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2...) decoded in the browser with
+  [LibRaw](https://www.libraw.org/) compiled to WebAssembly, and edited as floats.
 - **Export**: full-resolution JPEGs with all edits applied, rendered in a Web Worker.
 
 ## Keyboard shortcuts
@@ -82,7 +84,10 @@ blob ──decode + downscale──▶ pixels ──applyGeometry──▶ frame
 ```
 
 `applyEdits` converts 8-bit pixels to 0–1 floats once, runs each stage in order, and converts
-back:
+back. RAW files (`lib/raw.ts`) arrive as 16-bit values and stay floats from the decoder to the
+final 8-bit output, so their extra shadow and highlight detail survives every adjustment. The
+canvas only holds 8 bits, so RAW resizing and crop/rotate use plain-JS versions
+(`pipeline/resample.ts`, `applyGeometryFloat`). The stages are:
 
 `whiteBalance → light → toneCurve → color → hsl → clarity → vignette → grain`
 
@@ -119,7 +124,8 @@ variables. Sizes are rem-based tokens in `styles/_variables.scss`.
 
 ## Limitations
 
-- No RAW support: browsers can't decode RAW files, so they are skipped on upload.
-- 8-bit in, 8-bit out. The pipeline is float internally but starts from the browser's 8-bit
-  decode.
+- RAW files are decoded with the camera's white balance and LibRaw's default auto-brightness,
+  which clips about 1% of the brightest pixels, so blown highlights can't be fully recovered.
+- RAW decoding takes about a second for a preview and a few seconds for a full-size export.
+- Exports are 8-bit JPEGs.
 - Undo history lives in memory: it is gone after a reload.
