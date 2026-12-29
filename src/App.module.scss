@@ -49,3 +49,27 @@
   color: var(--color-text-muted);
   text-align: center;
 }
+
+// Narrow screens: title and buttons on top, the Library/Develop tabs full width below.
+@media (max-width: $breakpoint-narrow) {
+  .header {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'title actions'
+      'tabs  tabs';
+    padding: $space-2 $space-3;
+  }
+
+  .title {
+    grid-area: title;
+  }
+
+  .tabs {
+    grid-area: tabs;
+    width: 100%;
+  }
+
+  .actions {
+    grid-area: actions;
+  }
+}
