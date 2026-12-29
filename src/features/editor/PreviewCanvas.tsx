@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react'
 import type { Edits } from '../../lib/edits'
 import { applyGeometry } from '../../lib/geometry'
-import type { PixelData } from '../../lib/pipeline/types'
+import type { PixelData, SourceImage } from '../../lib/pipeline/types'
 import { PreviewRenderer } from '../../lib/previewClient'
 
 /** Longest side of the quick draft drawn while a slider is moving (~1/4 of the pixels). */
@@ -11,7 +11,7 @@ const SETTLE_MS = 150
 
 export interface PreviewCanvasProps {
   /** Original preview pixels; never modified. */
-  pixels: PixelData
+  pixels: SourceImage
   edits: Edits
   /** Accessible description of what the canvas shows. */
   label: string
@@ -80,7 +80,11 @@ export function PreviewCanvas({ pixels, edits, label, className, style }: Previe
  * Draws a render onto the canvas. The canvas always keeps the full size, so
  * the layout never jumps; a smaller draft is stretched to fill it.
  */
-function draw(canvas: HTMLCanvasElement, result: PixelData, fullSize: PixelData) {
+function draw(
+  canvas: HTMLCanvasElement,
+  result: PixelData,
+  fullSize: { width: number; height: number },
+) {
   if (canvas.width !== fullSize.width) canvas.width = fullSize.width
   if (canvas.height !== fullSize.height) canvas.height = fullSize.height
   const ctx = canvas.getContext('2d')

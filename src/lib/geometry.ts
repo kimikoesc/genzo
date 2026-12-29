@@ -1,5 +1,6 @@
 import type { CropRect, Edits } from './edits'
-import type { PixelData } from './pipeline/types'
+import { sampleBilinear } from './pipeline/resample'
+import { isFloatImage, type FloatImage, type PixelData, type SourceImage } from './pipeline/types'
 
 /** The crop that keeps the whole image. */
 export const FULL_CROP: CropRect = { x: 0, y: 0, width: 1, height: 1 }
@@ -49,8 +50,18 @@ export function framedSize(width: number, height: number, geometry: GeometryEdit
   }
 }
 
-export function applyGeometry(source: PixelData, geometry: GeometryEdits): PixelData {
+/**
+ * Applies crop, rotation and straightening. 8-bit images are drawn with the
+ * canvas (fast); float images (RAW) use the same transform in plain JS, since
+ * the canvas would cut them down to 8 bits.
+ */
+export function applyGeometry<T extends SourceImage>(source: T, geometry: GeometryEdits): T {
   if (isIdentity(geometry)) return source
+  if (isFloatImage(source)) return applyGeometryFloat(source, geometry) as T
+  return applyGeometryCanvas(source, geometry) as T
+}
+
+function applyGeometryCanvas(source: PixelData, geometry: GeometryEdits): PixelData {
   const { crop, rotation, straighten } = geometry
 
   const sourceCanvas = new OffscreenCanvas(source.width, source.height)
@@ -74,4 +85,33 @@ export function applyGeometry(source: PixelData, geometry: GeometryEdits): Pixel
   ctx.drawImage(sourceCanvas, -source.width / 2, -source.height / 2)
 
   return ctx.getImageData(0, 0, outWidth, outHeight)
+}
+
+/**
+ * Float version of applyGeometryCanvas: the same transform, run backwards.
+ * For every output pixel we ask "where in the source does this come from?"
+ * (undo the crop shift, rotation and straighten zoom) and sample there.
+ */
+export function applyGeometryFloat(source: FloatImage, geometry: GeometryEdits): FloatImage {
+  const { crop, rotation, straighten } = geometry
+  const frame = rotatedSize(source.width, source.height, rotation)
+  const { width, height } = framedSize(source.width, source.height, geometry)
+  const scale = straightenScale(frame.width, frame.height, straighten)
+  const angle = ((rotation + straighten) * Math.PI) / 180
+  const cos = Math.cos(angle)
+  const sin = Math.sin(angle)
+  const out = new Float32Array(width * height * 3)
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      // Output pixel center, relative to the center of the rotated frame.
+      const fx = x + 0.5 + crop.x * frame.width - frame.width / 2
+      const fy = y + 0.5 + crop.y * frame.height - frame.height / 2
+      // Rotate back and undo the straighten zoom to land in the source image.
+      const sx = (fx * cos + fy * sin) / scale + source.width / 2
+      const sy = (-fx * sin + fy * cos) / scale + source.height / 2
+      sampleBilinear(source, sx, sy, out, (y * width + x) * 3)
+    }
+  }
+  return { data: out, width, height }
 }

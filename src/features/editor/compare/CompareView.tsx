@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '../../../components/ui'
 import { DEFAULT_EDITS } from '../../../lib/edits'
 import type { Photo } from '../../../lib/photo'
-import type { PixelData } from '../../../lib/pipeline/types'
+import type { SourceImage } from '../../../lib/pipeline/types'
 import { usePhotos } from '../../../state/photoContext'
 import { PhotoThumbnail } from '../../export/PhotoThumbnail'
 import { PreviewViewport } from '../PreviewViewport'
@@ -14,7 +14,7 @@ export type CompareMode = 'before-after' | 'inspiration'
 
 export interface CompareViewProps {
   photo: Photo
-  pixels: PixelData
+  pixels: SourceImage
   mode: CompareMode
 }
 

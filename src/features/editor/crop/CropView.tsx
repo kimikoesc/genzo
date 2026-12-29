@@ -1,13 +1,13 @@
 import type { CSSProperties } from 'react'
 import type { CropRect, Edits } from '../../../lib/edits'
 import { FULL_CROP, rotatedSize } from '../../../lib/geometry'
-import type { PixelData } from '../../../lib/pipeline/types'
+import type { SourceImage } from '../../../lib/pipeline/types'
 import { PreviewCanvas } from '../PreviewCanvas'
 import { CropOverlay } from './CropOverlay'
 import styles from './CropView.module.scss'
 
 export interface CropViewProps {
-  pixels: PixelData
+  pixels: SourceImage
   edits: Edits
   label: string
   onCropChange: (crop: CropRect) => void

@@ -27,3 +27,14 @@ export interface FloatImage {
  * in place, so stages can be chained without copying the pixels each time.
  */
 export type Stage = (image: FloatImage, edits: Edits) => void
+
+/**
+ * What the editor renders from: 8-bit pixels (JPEG, PNG...) or 0–1 floats
+ * (RAW files, which carry more than 8 bits of detail per channel). Keeping RAW
+ * as floats until the very end preserves shadow and highlight detail.
+ */
+export type SourceImage = PixelData | FloatImage
+
+export function isFloatImage(image: SourceImage): image is FloatImage {
+  return image.data instanceof Float32Array
+}

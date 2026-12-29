@@ -1,8 +1,8 @@
 import type { Edits } from './edits'
-import type { PixelData } from './pipeline/types'
+import type { PixelData, SourceImage } from './pipeline/types'
 
 export type PreviewRequest =
-  | { type: 'source'; pixels: PixelData; draftSize: number }
+  | { type: 'source'; pixels: SourceImage; draftSize: number }
   | { type: 'render'; version: number; edits: Edits; draft: boolean }
 
 export interface PreviewResult {
@@ -35,16 +35,12 @@ export class PreviewRenderer {
   }
 
   /** Gives the worker new pixels to render from (a new photo, or a new crop/rotation). */
-  setSource(pixels: PixelData, draftSize: number) {
+  setSource(pixels: SourceImage, draftSize: number) {
     this.version++
     // Send a copy: the caller keeps using its pixels (they are memoized).
-    const data = pixels.data.slice()
-    const request: PreviewRequest = {
-      type: 'source',
-      pixels: { data, width: pixels.width, height: pixels.height },
-      draftSize,
-    }
-    this.worker.postMessage(request, [data.buffer])
+    const copy = { ...pixels, data: pixels.data.slice() } as SourceImage
+    const request: PreviewRequest = { type: 'source', pixels: copy, draftSize }
+    this.worker.postMessage(request, [copy.data.buffer])
   }
 
   /** Asks for a render; replaces any request that hasn't started yet. */
