@@ -10,6 +10,11 @@ export interface PhotoContextValue {
   deletePhotos: (ids: string[]) => void
   setFavorite: (ids: string[], favorite: boolean) => void
   updateEdits: (ids: string[], changes: Partial<Edits>) => void
+  /** Steps each photo's edits one step back / forward. */
+  undo: (ids: string[]) => void
+  redo: (ids: string[]) => void
+  canUndo: (id: string) => boolean
+  canRedo: (id: string) => boolean
   /** Uses another library photo as this photo's inspiration, or removes it with undefined. */
   setInspiration: (id: string, inspirationId: string | undefined) => void
 }
