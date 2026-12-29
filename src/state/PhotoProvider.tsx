@@ -77,7 +77,7 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
       const onlyEditsChanged =
         before !== undefined &&
         before.blob === photo.blob &&
-        before.inspirationBlob === photo.inspirationBlob &&
+        before.inspirationId === photo.inspirationId &&
         before.favorite === photo.favorite &&
         before.thumbnail === photo.thumbnail
       if (!onlyEditsChanged) saveNow = true
@@ -137,7 +137,7 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
     deletePhotos: (ids) => dispatch({ type: 'DELETE', ids }),
     setFavorite: (ids, favorite) => dispatch({ type: 'SET_FAVORITE', ids, favorite }),
     updateEdits: (ids, changes) => dispatch({ type: 'UPDATE_EDITS', ids, changes }),
-    setInspiration: (id, blob) => dispatch({ type: 'SET_INSPIRATION', id, blob }),
+    setInspiration: (id, inspirationId) => dispatch({ type: 'SET_INSPIRATION', id, inspirationId }),
   }
 
   return <PhotoContext.Provider value={value}>{children}</PhotoContext.Provider>

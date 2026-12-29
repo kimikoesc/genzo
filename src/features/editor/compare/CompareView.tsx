@@ -1,11 +1,12 @@
-import type { ReactNode } from 'react'
-import { BlobImage, Button, FilePickerButton } from '../../../components/ui'
+import { useState, type ReactNode } from 'react'
+import { Button } from '../../../components/ui'
 import { DEFAULT_EDITS } from '../../../lib/edits'
-import { imageFilesFrom } from '../../../lib/files'
 import type { Photo } from '../../../lib/photo'
 import type { PixelData } from '../../../lib/pipeline/types'
 import { usePhotos } from '../../../state/photoContext'
+import { PhotoThumbnail } from '../../export/PhotoThumbnail'
 import { PreviewCanvas } from '../PreviewCanvas'
+import { usePreviewPixels } from '../usePreviewPixels'
 import styles from './CompareView.module.scss'
 
 export type CompareMode = 'before-after' | 'inspiration'
@@ -18,8 +19,8 @@ export interface CompareViewProps {
 
 /**
  * Two photos side by side. The right side is always the edited photo; the
- * left side is either the untouched original (before/after) or a reference
- * "inspiration" photo whose look you are trying to match.
+ * left side is either the untouched original (before/after) or another
+ * library photo, with its edits, whose look you are trying to match.
  */
 export function CompareView({ photo, pixels, mode }: CompareViewProps) {
   return (
@@ -69,23 +70,54 @@ function Pane({
   )
 }
 
-/** Left pane in inspiration mode: shows the photo's reference image, or a prompt to add one. */
+/**
+ * Left pane in inspiration mode: the chosen library photo, or a picker to
+ * choose one. Any photo in the library except this one can be the inspiration.
+ */
 function InspirationPane({ photo }: { photo: Photo }) {
-  const { setInspiration } = usePhotos()
-  const pickInspiration = (files: FileList | null) => {
-    const [file] = imageFilesFrom(files)
-    if (file) setInspiration(photo.id, file)
-  }
+  const { photos, setInspiration } = usePhotos()
+  const [picking, setPicking] = useState(false)
+  const inspiration = photos.find((p) => p.id === photo.inspirationId)
 
-  if (!photo.inspirationBlob) {
+  if (!inspiration || picking) {
+    const choose = (id: string) => {
+      setInspiration(photo.id, id)
+      setPicking(false)
+    }
+    const candidates = photos.filter((p) => p.id !== photo.id)
     return (
-      <Pane label="Inspiration">
-        <div className={styles.empty}>
-          <p>Add a photo whose look you want to match.</p>
-          <FilePickerButton accept="image/*" onFiles={pickInspiration}>
-            Add inspiration photo
-          </FilePickerButton>
-        </div>
+      <Pane
+        label="Choose inspiration"
+        actions={
+          inspiration && (
+            <div className={styles.actions}>
+              <Button variant="ghost" onClick={() => setPicking(false)}>
+                Cancel
+              </Button>
+            </div>
+          )
+        }
+      >
+        {candidates.length === 0 ? (
+          <div className={styles.empty}>
+            <p>Upload another photo to use it as inspiration.</p>
+          </div>
+        ) : (
+          <div className={styles.picker} role="group" aria-label="Library photos">
+            {candidates.map((candidate) => (
+              <button
+                key={candidate.id}
+                type="button"
+                className={styles.pickerItem}
+                aria-pressed={candidate.id === photo.inspirationId}
+                title={candidate.name}
+                onClick={() => choose(candidate.id)}
+              >
+                <PhotoThumbnail photo={candidate} className={styles.pickerImage} />
+              </button>
+            ))}
+          </div>
+        )}
       </Pane>
     )
   }
@@ -95,16 +127,30 @@ function InspirationPane({ photo }: { photo: Photo }) {
       label="Inspiration"
       actions={
         <div className={styles.actions}>
-          <FilePickerButton variant="ghost" accept="image/*" onFiles={pickInspiration}>
-            Replace
-          </FilePickerButton>
+          <Button variant="ghost" onClick={() => setPicking(true)}>
+            Change
+          </Button>
           <Button variant="ghost" onClick={() => setInspiration(photo.id, undefined)}>
             Remove
           </Button>
         </div>
       }
     >
-      <BlobImage blob={photo.inspirationBlob} alt="Inspiration" className={styles.media} />
+      <InspirationPreview photo={inspiration} />
     </Pane>
+  )
+}
+
+/** The inspiration photo rendered with its own edits, like the main preview. */
+function InspirationPreview({ photo }: { photo: Photo }) {
+  const pixels = usePreviewPixels(photo.blob)
+  if (!pixels) return <p className={styles.empty}>Loading…</p>
+  return (
+    <PreviewCanvas
+      pixels={pixels}
+      edits={photo.edits}
+      label={`Inspiration: ${photo.name}`}
+      className={styles.media}
+    />
   )
 }

@@ -24,8 +24,8 @@ export type PhotoAction =
    * Nested fields like `hsl` are replaced whole, so pass the full object.
    */
   | { type: 'UPDATE_EDITS'; ids: string[]; changes: Partial<Edits> }
-  /** Sets or (with undefined) removes the reference photo used in the inspiration compare view. */
-  | { type: 'SET_INSPIRATION'; id: string; blob: Blob | undefined }
+  /** Sets or (with undefined) removes the library photo used as this photo's inspiration. */
+  | { type: 'SET_INSPIRATION'; id: string; inspirationId: string | undefined }
   /** Stores the small preview image made after upload (see Photo.thumbnail). */
   | { type: 'SET_THUMBNAIL'; id: string; thumbnail: Blob }
 
@@ -40,7 +40,17 @@ export function photoReducer(state: PhotoState, action: PhotoAction): PhotoState
       return { ...state, photos: [...state.photos, ...action.photos] }
 
     case 'DELETE':
-      return { ...state, photos: state.photos.filter((p) => !action.ids.includes(p.id)) }
+      return {
+        ...state,
+        photos: state.photos
+          .filter((p) => !action.ids.includes(p.id))
+          // A deleted photo can't stay another photo's inspiration.
+          .map((p) =>
+            p.inspirationId && action.ids.includes(p.inspirationId)
+              ? { ...p, inspirationId: undefined }
+              : p,
+          ),
+      }
 
     case 'SET_FAVORITE':
       return {
@@ -62,7 +72,7 @@ export function photoReducer(state: PhotoState, action: PhotoAction): PhotoState
       return {
         ...state,
         photos: state.photos.map((p) =>
-          p.id === action.id ? { ...p, inspirationBlob: action.blob } : p,
+          p.id === action.id ? { ...p, inspirationId: action.inspirationId } : p,
         ),
       }
 

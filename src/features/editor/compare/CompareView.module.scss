@@ -66,3 +66,46 @@
   font-size: $font-size-md;
   text-align: center;
 }
+
+// Inspiration picker: a scrollable grid of library thumbnails.
+.picker {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  align-content: start;
+  gap: $space-2;
+  padding: $space-2;
+  overflow: auto;
+  border-radius: $radius-md;
+  background: var(--color-surface);
+}
+
+.pickerItem {
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: $radius-sm;
+  background: var(--color-surface-raised);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--color-border);
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--color-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.pickerImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

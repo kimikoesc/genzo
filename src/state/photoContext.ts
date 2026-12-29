@@ -10,8 +10,8 @@ export interface PhotoContextValue {
   deletePhotos: (ids: string[]) => void
   setFavorite: (ids: string[], favorite: boolean) => void
   updateEdits: (ids: string[], changes: Partial<Edits>) => void
-  /** Sets the photo's inspiration image, or removes it when blob is undefined. */
-  setInspiration: (id: string, blob: Blob | undefined) => void
+  /** Uses another library photo as this photo's inspiration, or removes it with undefined. */
+  setInspiration: (id: string, inspirationId: string | undefined) => void
 }
 
 export const PhotoContext = createContext<PhotoContextValue | null>(null)

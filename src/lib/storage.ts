@@ -12,7 +12,7 @@ const photoStore = createStore('genzo', 'photos')
 
 export async function loadPhotos(): Promise<Photo[]> {
   const stored = await values<Photo>(photoStore)
-  const photos = await restoreEditsBackup(stored)
+  const photos = await restoreEditsBackup(await dropUploadedInspirations(stored))
   return photos.sort((a, b) => a.createdAt - b.createdAt)
 }
 
@@ -55,4 +55,19 @@ async function restoreEditsBackup(photos: Photo[]): Promise<Photo[]> {
   await Promise.all(restored.filter((p) => editsById[p.id]).map(savePhoto))
   localStorage.removeItem(EDITS_BACKUP_KEY) // only after the IndexedDB writes succeeded
   return restored
+}
+
+/**
+ * Inspiration images used to be separate uploads stored on the photo
+ * (`inspirationBlob`); now an inspiration is another library photo. Removes
+ * the old images so they stop taking up space.
+ */
+async function dropUploadedInspirations(photos: Photo[]): Promise<Photo[]> {
+  type OldPhoto = Photo & { inspirationBlob?: Blob }
+  const old = (photos as OldPhoto[]).filter((p) => p.inspirationBlob !== undefined)
+  if (old.length === 0) return photos
+  const cleaned = old.map((p) => ({ ...p, inspirationBlob: undefined }))
+  await Promise.all(cleaned.map(savePhoto))
+  const cleanedById = new Map(cleaned.map((p) => [p.id, p]))
+  return photos.map((p) => cleanedById.get(p.id) ?? p)
 }
