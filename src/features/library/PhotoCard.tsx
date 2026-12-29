@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react'
-import { Checkbox, IconButton } from '../../components/ui'
+import { Badge, Checkbox, IconButton } from '../../components/ui'
 import { isRawFileName } from '../../lib/files'
 import type { Photo } from '../../lib/photo'
 import { PhotoThumbnail } from '../export/PhotoThumbnail'
@@ -33,9 +33,9 @@ export function PhotoCard({ photo, selected, onSelect, onToggleFavorite, onOpen 
       <PhotoThumbnail photo={photo} className={styles.image} />
 
       {isRawFileName(photo.name) && (
-        <span className={styles.rawBadge} title="Camera RAW file">
+        <Badge className={styles.rawBadge} title="Camera RAW file">
           RAW
-        </span>
+        </Badge>
       )}
 
       <span className={styles.checkbox} onClick={stop}>

@@ -55,18 +55,8 @@
   opacity: 1;
 }
 
-// Always visible, so RAW files stand out at a glance. Purely a label: clicks pass through.
+// Always visible, so RAW files stand out at a glance.
 .rawBadge {
-  position: absolute;
   top: $space-2;
   right: $space-2;
-  padding: 0.0625rem $space-1;
-  border-radius: $radius-sm;
-  background: var(--color-badge-bg);
-  color: var(--color-badge-text);
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  line-height: 1.4;
-  pointer-events: none;
 }
