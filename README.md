@@ -12,7 +12,7 @@ they are stored in IndexedDB and every edit is computed on the device.
   - White balance (temperature, tint), light (exposure, contrast, highlights, shadows, whites,
     blacks), tone curve (RGB, red, green, blue), color (vibrance, saturation), HSL per color band,
     clarity, vignette, grain.
-  - Compare original vs edited, or an inspiration image vs the edit, side by side.
+  - Compare original vs edited, or another library photo (as inspiration) vs the edit, side by side.
   - Preview background colors; light and dark theme.
 - **Export**: full-resolution JPEGs with all edits applied, rendered in a Web Worker.
 

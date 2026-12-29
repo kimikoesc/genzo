@@ -54,17 +54,26 @@ describe('photoReducer', () => {
     expect(DEFAULT_EDITS.exposure).toBe(0)
   })
 
-  it('sets and removes an inspiration image on one photo', () => {
-    const blob = new Blob(['x'])
-    const withInspiration = photoReducer(loaded, { type: 'SET_INSPIRATION', id: 'a', blob })
-    expect(withInspiration.photos[0].inspirationBlob).toBe(blob)
+  it('clears inspiration links to deleted photos', () => {
+    const linked = photoReducer(loaded, { type: 'SET_INSPIRATION', id: 'a', inspirationId: 'b' })
+    const next = photoReducer(linked, { type: 'DELETE', ids: ['b'] })
+    expect(next.photos[0].inspirationId).toBeUndefined()
+  })
+
+  it('sets and removes the inspiration of one photo', () => {
+    const withInspiration = photoReducer(loaded, {
+      type: 'SET_INSPIRATION',
+      id: 'a',
+      inspirationId: 'c',
+    })
+    expect(withInspiration.photos[0].inspirationId).toBe('c')
     expect(withInspiration.photos[1]).toBe(loaded.photos[1])
     const removed = photoReducer(withInspiration, {
       type: 'SET_INSPIRATION',
       id: 'a',
-      blob: undefined,
+      inspirationId: undefined,
     })
-    expect(removed.photos[0].inspirationBlob).toBeUndefined()
+    expect(removed.photos[0].inspirationId).toBeUndefined()
   })
 
   it('sets the thumbnail of one photo only', () => {

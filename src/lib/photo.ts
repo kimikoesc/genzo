@@ -12,8 +12,8 @@ export interface Photo {
    * full-size photo, which takes ~100 ms and ~100 MB of memory per 24 MP image.
    */
   thumbnail?: Blob
-  /** Optional reference image for the "original vs inspiration" compare view. */
-  inspirationBlob?: Blob
+  /** Id of another library photo used as the reference in the inspiration compare view. */
+  inspirationId?: string
   favorite: boolean
   edits: Edits
   /** Unix time in ms, used to sort the library. */
