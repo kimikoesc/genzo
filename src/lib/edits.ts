@@ -21,6 +21,24 @@ export interface CurvePoint {
   y: number
 }
 
+/**
+ * One spot removal: the circle at (x, y) is covered with pixels copied from
+ * the same-sized circle at (sourceX, sourceY). Positions are 0–1 units of the
+ * original photo (before crop and rotation), so spots stay put when the photo
+ * is reframed. `radius` is a share of the photo's longer side.
+ * - heal: copies the texture, but matches the color and brightness around the spot.
+ * - clone: copies the source exactly.
+ */
+export interface Spot {
+  id: string
+  x: number
+  y: number
+  sourceX: number
+  sourceY: number
+  radius: number
+  mode: 'heal' | 'clone'
+}
+
 export type CurveChannel = 'rgb' | 'red' | 'green' | 'blue'
 
 /** The 8 color ranges of the HSL panel, same as Lightroom. */
@@ -53,6 +71,9 @@ export interface Edits {
    * (it's made on the rounded preview), so the output size snaps to this.
    */
   cropAspect?: number
+
+  // Spot removal, applied in order before crop and rotation
+  spots: Spot[]
 
   // White balance
   temperature: number // -100 (cool) to 100 (warm)
@@ -100,6 +121,8 @@ export const DEFAULT_EDITS: Edits = {
   crop: { x: 0, y: 0, width: 1, height: 1 },
   rotation: 0,
   straighten: 0,
+
+  spots: [],
 
   temperature: 0,
   tint: 0,

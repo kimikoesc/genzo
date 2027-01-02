@@ -1,10 +1,9 @@
-import type { CSSProperties } from 'react'
 import type { CropRect, Edits } from '../../../lib/edits'
 import { FULL_CROP, rotatedSize } from '../../../lib/geometry'
 import type { SourceImage } from '../../../lib/pipeline/types'
 import { PreviewCanvas } from '../PreviewCanvas'
 import { CropOverlay } from './CropOverlay'
-import styles from './CropView.module.scss'
+import { FittedFrame } from '../FittedFrame'
 
 export interface CropViewProps {
   pixels: SourceImage
@@ -23,20 +22,9 @@ export function CropView({ pixels, edits, label, onCropChange, ratio }: CropView
   const frame = rotatedSize(pixels.width, pixels.height, edits.rotation)
 
   return (
-    <div className={styles.container}>
-      {/* The frame keeps the photo's aspect ratio, so the overlay's % positions line up with it. */}
-      <div
-        className={styles.frame}
-        style={{ '--aspect': frame.width / frame.height } as CSSProperties}
-      >
-        <PreviewCanvas
-          pixels={pixels}
-          edits={{ ...edits, crop: FULL_CROP }}
-          label={label}
-          className={styles.canvas}
-        />
-        <CropOverlay crop={edits.crop} onChange={onCropChange} ratio={ratio} />
-      </div>
-    </div>
+    <FittedFrame aspect={frame.width / frame.height}>
+      <PreviewCanvas pixels={pixels} edits={{ ...edits, crop: FULL_CROP }} label={label} />
+      <CropOverlay crop={edits.crop} onChange={onCropChange} ratio={ratio} />
+    </FittedFrame>
   )
 }

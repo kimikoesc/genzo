@@ -143,7 +143,14 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
     addPhotos: (files) => dispatch({ type: 'ADD', photos: files.map(createPhoto) }),
     deletePhotos: (ids) => dispatch({ type: 'DELETE', ids }),
     setFavorite: (ids, favorite) => dispatch({ type: 'SET_FAVORITE', ids, favorite }),
-    updateEdits: (ids, changes) => dispatch({ type: 'UPDATE_EDITS', ids, changes, at: Date.now() }),
+    updateEdits: (ids, changes, options) =>
+      dispatch({
+        type: 'UPDATE_EDITS',
+        ids,
+        changes,
+        at: Date.now(),
+        separateStep: options?.separateStep,
+      }),
     undo: (ids) => dispatch({ type: 'UNDO', ids }),
     redo: (ids) => dispatch({ type: 'REDO', ids }),
     canUndo: (id) => (state.history[id]?.past.length ?? 0) > 0,

@@ -121,3 +121,44 @@ export function applyGeometryFloat(source: FloatImage, geometry: GeometryEdits):
   }
   return { data: out, width, height }
 }
+
+type Point = { x: number; y: number }
+type Size = { width: number; height: number }
+
+/**
+ * Where a point of the original photo lands in the framed photo (after
+ * rotation, straightening and crop). Both in 0–1 units of their image. Used
+ * to draw spots, which are stored on the original, over the framed preview.
+ * The same transform as applyGeometryFloat, run forwards.
+ */
+export function sourceToFrame(point: Point, source: Size, geometry: GeometryEdits): Point {
+  const { frame, scale, cos, sin, crop } = transform(source, geometry)
+  const u = (point.x * source.width - source.width / 2) * scale
+  const v = (point.y * source.height - source.height / 2) * scale
+  const fx = u * cos - v * sin + frame.width / 2 - crop.x * frame.width
+  const fy = u * sin + v * cos + frame.height / 2 - crop.y * frame.height
+  return { x: fx / (crop.width * frame.width), y: fy / (crop.height * frame.height) }
+}
+
+/** The inverse of sourceToFrame: a point on the framed photo back to the original. */
+export function frameToSource(point: Point, source: Size, geometry: GeometryEdits): Point {
+  const { frame, scale, cos, sin, crop } = transform(source, geometry)
+  const fx = point.x * crop.width * frame.width + crop.x * frame.width - frame.width / 2
+  const fy = point.y * crop.height * frame.height + crop.y * frame.height - frame.height / 2
+  return {
+    x: ((fx * cos + fy * sin) / scale + source.width / 2) / source.width,
+    y: ((-fx * sin + fy * cos) / scale + source.height / 2) / source.height,
+  }
+}
+
+function transform(source: Size, { crop, rotation, straighten }: GeometryEdits) {
+  const frame = rotatedSize(source.width, source.height, rotation)
+  const angle = ((rotation + straighten) * Math.PI) / 180
+  return {
+    frame,
+    crop,
+    scale: straightenScale(frame.width, frame.height, straighten),
+    cos: Math.cos(angle),
+    sin: Math.sin(angle),
+  }
+}

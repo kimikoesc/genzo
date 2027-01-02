@@ -12,12 +12,12 @@ export interface EditsClipboard {
 }
 
 /**
- * The part of copied edits that gets pasted. Crop, rotation and straighten are
- * left out, like Lightroom's default: framing is specific to each photo, but a
- * color look carries over well.
+ * The part of copied edits that gets pasted. Crop, rotation, straighten and
+ * removed spots are left out, like Lightroom's default: framing and retouching
+ * are specific to each photo, but a color look carries over well.
  */
 export function pastableEdits(edits: Edits): Partial<Edits> {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- these keys are dropped on purpose
-  const { crop, rotation, straighten, cropAspect, ...look } = edits
+  const { crop, rotation, straighten, cropAspect, spots, ...look } = edits
   return look
 }
