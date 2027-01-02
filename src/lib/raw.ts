@@ -8,11 +8,9 @@ import type { FloatImage } from './pipeline/types'
  * LibRaw's 16-bit output. That's 65,536 levels per channel instead of JPEG's
  * 256, which is what lets shadows and highlights be pushed without banding.
  *
- * Tone: LibRaw's 16-bit output here is linear light (libraw-wasm ignores the
- * `gamm` option), and it is used as is rather than sRGB-encoded. That gives a
- * camera-like contrast: on a Sony ARW test file it matched the camera's own
- * embedded JPEG (median brightness 77 vs 84), where true sRGB encoding looked
- * flat and far too bright (147).
+ * Tone and color: LibRaw's 16-bit output here is linear light (libraw-wasm
+ * ignores the `gamm` option). cameraLook turns it into display values the way
+ * a camera's own JPEG does (see there).
  *
  * Highlights are kept: LibRaw's auto-brighten would clip the brightest values
  * to white, so we turn it off and do the same brightening ourselves
@@ -39,7 +37,7 @@ export async function decodeRaw(blob: Blob, halfSize: boolean): Promise<FloatIma
     if (!image || image.colors !== 3) throw new Error('Unsupported RAW file')
     if (!(image.data instanceof Uint16Array)) throw new Error('Expected 16-bit RAW output')
 
-    const data = toFloats(image.data, brightnessScale(image.data))
+    const data = cameraLook(toFloats(image.data, brightnessScale(image.data)))
     return { data, width: image.width, height: image.height }
   } finally {
     raw.dispose() // ends LibRaw's worker and frees its memory
@@ -85,4 +83,38 @@ export function toFloats(values: Uint16Array, scale: number): Float32Array {
   const factor = scale / 65535
   for (let i = 0; i < values.length; i++) out[i] = values[i] * factor
   return out
+}
+
+/** sRGB's approximate gamma: how displays expect values to be encoded. */
+const GAMMA = 2.2
+/** Rec. 709 / sRGB luminance weights. */
+const LUMA = [0.2126, 0.7152, 0.0722]
+/**
+ * Base tone curve, brightness = TONE_WHITE * linear ^ TONE_POWER, fitted to a
+ * Sony ARW's embedded camera JPEG. Shown as is, linear light crushed the
+ * shadows (darkest 5%: 19 vs the camera's 37) and blew the highlights
+ * (brightest 1%: 225 vs 185); the curve halves the error against the camera.
+ */
+const TONE_POWER = 0.59
+const TONE_WHITE = 0.73
+
+/**
+ * Linear camera colors to display values, in place, like a camera's JPEG:
+ * - Brightness: the pixel's linear luminance through the base tone curve.
+ * - Color: each channel's ratio to the luminance raised to 1/GAMMA, as sRGB
+ *   encoding does. Raw linear ratios exaggerate color differences: a slightly
+ *   warm scene turned strongly yellow (blue/green 0.41 vs the camera's 0.61).
+ * Values above white follow the same curve, so highlights stay recoverable.
+ */
+export function cameraLook(data: Float32Array): Float32Array {
+  const rgb = [0, 0, 0]
+  for (let i = 0; i < data.length; i += 3) {
+    const y = LUMA[0] * data[i] + LUMA[1] * data[i + 1] + LUMA[2] * data[i + 2]
+    if (y <= 0) continue
+    for (let c = 0; c < 3; c++) rgb[c] = (data[i + c] / y) ** (1 / GAMMA)
+    const y2 = LUMA[0] * rgb[0] + LUMA[1] * rgb[1] + LUMA[2] * rgb[2]
+    const brightness = TONE_WHITE * y ** TONE_POWER
+    for (let c = 0; c < 3; c++) data[i + c] = (rgb[c] * brightness) / y2
+  }
+  return data
 }
