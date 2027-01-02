@@ -25,9 +25,13 @@ describe('photoReducer', () => {
     expect(loaded.photos.map((p) => p.id)).toEqual(['a', 'b', 'c'])
   })
 
-  it('adds photos to the end', () => {
-    const next = photoReducer(loaded, { type: 'ADD', photos: [makePhoto('d')] })
-    expect(next.photos.map((p) => p.id)).toEqual(['a', 'b', 'c', 'd'])
+  it('keeps photos sorted by name, numbers in numeric order', () => {
+    const added = ['IMG_10', 'd', 'IMG_2', 'B'].map(makePhoto)
+    const next = photoReducer(loaded, { type: 'ADD', photos: added })
+    expect(next.photos.map((p) => p.id)).toEqual(['a', 'b', 'B', 'c', 'd', 'IMG_2', 'IMG_10'])
+
+    const reloaded = photoReducer(initialPhotoState, { type: 'LOADED', photos: added })
+    expect(reloaded.photos.map((p) => p.id)).toEqual(['B', 'd', 'IMG_2', 'IMG_10'])
   })
 
   it('deletes only the given ids', () => {

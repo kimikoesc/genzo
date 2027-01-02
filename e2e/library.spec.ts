@@ -22,7 +22,8 @@ test('uploaded photos are kept after a reload', async ({ page }) => {
 })
 
 test('favorites can be filtered', async ({ page }) => {
-  await page.getByRole('button', { name: 'Add to favorites' }).first().click()
+  await page.getByRole('checkbox', { name: 'Select red.jpg' }).check()
+  await page.getByRole('button', { name: '★ Favorite' }).click()
   await page.getByRole('button', { name: 'Favorites', exact: true }).click()
   await expect(thumbnail(page, 'red.jpg')).toBeVisible()
   await expect(thumbnail(page, 'blue.jpg')).toBeHidden()
