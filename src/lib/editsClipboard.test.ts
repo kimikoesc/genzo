@@ -21,12 +21,13 @@ describe('pastableEdits', () => {
     expect(pasted.hsl).toBe(edited.hsl)
   })
 
-  it('leaves out crop, rotation, straighten and removed spots', () => {
+  it('leaves out crop, rotation, straighten, removed spots and masks', () => {
     const pasted = pastableEdits(edited)
     expect(pasted).not.toHaveProperty('crop')
     expect(pasted).not.toHaveProperty('rotation')
     expect(pasted).not.toHaveProperty('straighten')
     expect(pasted).not.toHaveProperty('cropAspect')
     expect(pasted).not.toHaveProperty('spots')
+    expect(pasted).not.toHaveProperty('masks')
   })
 })

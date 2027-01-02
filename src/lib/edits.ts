@@ -39,6 +39,52 @@ export interface Spot {
   mode: 'heal' | 'clone'
 }
 
+/**
+ * One brush stroke of a mask: a line through `points` (0–1 units of the
+ * original photo, like spots), `radius` wide (a share of the photo's longer
+ * side). `feather` (0–1) is the soft share of the edge. Erase strokes remove
+ * mask where they pass.
+ */
+export interface BrushStroke {
+  points: { x: number; y: number }[]
+  radius: number
+  feather: number
+  erase: boolean
+}
+
+/** The settings a mask can change, inside the mask only. Same ranges as the global sliders. */
+export interface LocalAdjustments {
+  lighting: number // 0 to 100: how strongly to match the mask's light to its reference
+  exposure: number // -4 to 4 stops
+  contrast: number // -100 to 100
+  shadows: number // -100 to 100
+  temperature: number // -100 to 100
+  tint: number // -100 to 100
+  saturation: number // -100 to 100
+}
+
+/** A painted area with its own adjustments, e.g. to lift a shadow. */
+export interface Mask {
+  id: string
+  strokes: BrushStroke[]
+  adjustments: LocalAdjustments
+  /**
+   * For "Match lighting": a well-lit circle whose color the masked area is
+   * brought to, in the same units as stroke points and radii.
+   */
+  reference?: { x: number; y: number; radius: number }
+}
+
+export const NO_LOCAL_ADJUSTMENTS: LocalAdjustments = {
+  lighting: 0,
+  exposure: 0,
+  contrast: 0,
+  shadows: 0,
+  temperature: 0,
+  tint: 0,
+  saturation: 0,
+}
+
 export type CurveChannel = 'rgb' | 'red' | 'green' | 'blue'
 
 /** The 8 color ranges of the HSL panel, same as Lightroom. */
@@ -74,6 +120,9 @@ export interface Edits {
 
   // Spot removal, applied in order before crop and rotation
   spots: Spot[]
+
+  // Brush masks with local adjustments, applied after the global color stages
+  masks: Mask[]
 
   // White balance
   temperature: number // -100 (cool) to 100 (warm)
@@ -123,6 +172,7 @@ export const DEFAULT_EDITS: Edits = {
   straighten: 0,
 
   spots: [],
+  masks: [],
 
   temperature: 0,
   tint: 0,

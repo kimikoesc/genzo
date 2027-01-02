@@ -11,6 +11,8 @@ they are stored in IndexedDB and every edit is computed on the device.
   - Crop (free or fixed aspect), rotate in 90° steps, straighten.
   - Spot removal: click a blemish to heal or clone it from a nearby area picked automatically,
     or drag the source circle to choose your own.
+  - Brush masks: paint an area and give it its own exposure, contrast, shadows, white balance
+    and saturation. Match lighting lifts a shadow to a lit area you click, keeping the texture.
   - White balance (temperature, tint), light (exposure, contrast, highlights, shadows, whites,
     blacks), tone curve (RGB, red, green, blue), color (vibrance, saturation), HSL per color band,
     clarity, vignette, grain.
@@ -23,16 +25,16 @@ they are stored in IndexedDB and every edit is computed on the device.
 
 ## Keyboard shortcuts
 
-| Key                       | Where    | Action                     |
-| ------------------------- | -------- | -------------------------- |
-| `G` / `D`                 | Anywhere | Library / Develop          |
-| `Cmd/Ctrl+A`, `Esc`       | Library  | Select all / clear         |
-| `Delete` / `Backspace`    | Library  | Delete selected (confirms) |
-| `Cmd/Ctrl+C` / `+V`       | Both     | Copy / paste edits         |
-| `Cmd/Ctrl+Z` / `+Shift+Z` | Both     | Undo / redo edits          |
-| `←` / `→`                 | Develop  | Previous / next photo      |
-| `\`                       | Develop  | Toggle before/after        |
-| `Esc`                     | Develop  | Leave crop or spot mode    |
+| Key                       | Where    | Action                        |
+| ------------------------- | -------- | ----------------------------- |
+| `G` / `D`                 | Anywhere | Library / Develop             |
+| `Cmd/Ctrl+A`, `Esc`       | Library  | Select all / clear            |
+| `Delete` / `Backspace`    | Library  | Delete selected (confirms)    |
+| `Cmd/Ctrl+C` / `+V`       | Both     | Copy / paste edits            |
+| `Cmd/Ctrl+Z` / `+Shift+Z` | Both     | Undo / redo edits             |
+| `←` / `→`                 | Develop  | Previous / next photo         |
+| `\`                       | Develop  | Toggle before/after           |
+| `Esc`                     | Develop  | Leave crop, spot or mask mode |
 
 ## Scripts
 
@@ -96,6 +98,12 @@ blob ──decode + downscale──▶ pixels ──applySpots──▶ ──ap
          (lib/loadImage)           (spot removal)    (crop, rotate,             (color stages)
                                                       straighten)
 ```
+
+Brush masks run as a color stage (`masks`, after sharpening): each mask's strokes are drawn as a
+soft 0–1 mask at render size, its adjustments run on the box around it, and the result is blended
+in by mask strength. Match lighting multiplies each pixel by (reference color ÷ lightly blurred
+color): the blur stands in for the light falling on the surface, so a shadow's darkness and color
+cast are undone while finer texture stays (`lib/masks.ts`).
 
 Spots are stored in 0–1 units of the original photo and applied before crop and rotation, so
 reframing never moves them (`lib/spots.ts`; `sourceToFrame` / `frameToSource` in
