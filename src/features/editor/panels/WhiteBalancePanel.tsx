@@ -1,6 +1,11 @@
 import { Panel } from '../../../components/ui'
 import { AdjustmentSliders } from './AdjustmentSliders'
-import type { AdjustmentPanelProps, SliderConfig } from './sliderConfig'
+import {
+  TEMPERATURE_TRACK,
+  TINT_TRACK,
+  type AdjustmentPanelProps,
+  type SliderConfig,
+} from './sliderConfig'
 
 // The gradient tracks show which way each slider shifts the colors.
 const WHITE_BALANCE_SLIDERS: SliderConfig[] = [
@@ -9,14 +14,14 @@ const WHITE_BALANCE_SLIDERS: SliderConfig[] = [
     label: 'Temp',
     min: -100,
     max: 100,
-    trackBackground: 'linear-gradient(to right, #3d7bd9, #d8d8d8, #e0b43a)',
+    trackBackground: TEMPERATURE_TRACK,
   },
   {
     key: 'tint',
     label: 'Tint',
     min: -100,
     max: 100,
-    trackBackground: 'linear-gradient(to right, #4caf50, #d8d8d8, #c04cc0)',
+    trackBackground: TINT_TRACK,
   },
 ]
 

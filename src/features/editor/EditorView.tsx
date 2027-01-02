@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { lockedRatio, presetPixelRatio, type AspectPreset } from '../../lib/crop'
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
 import { useStoredState } from '../../hooks/useStoredState'
-import { DEFAULT_EDITS, type Edits, type Spot } from '../../lib/edits'
+import { DEFAULT_EDITS, type Edits, type Mask, type Spot } from '../../lib/edits'
 import type { Histogram as HistogramData } from '../../lib/pipeline/histogram'
 import { pastableEdits, type EditsClipboard } from '../../lib/editsClipboard'
-import { rotatedSize } from '../../lib/geometry'
+import { frameToSource, rotatedSize } from '../../lib/geometry'
 import type { Photo } from '../../lib/photo'
 import { Button, IconButton, SegmentedControl, SwatchPicker } from '../../components/ui'
 import { usePhotos } from '../../state/photoContext'
@@ -21,6 +21,9 @@ import { CropView } from './crop/CropView'
 import { DEFAULT_SPOT_BRUSH, type SpotBrush } from './spots/spotBrush'
 import { SpotPanel } from './spots/SpotPanel'
 import { SpotView } from './spots/SpotView'
+import { DEFAULT_MASK_BRUSH, type MaskBrush } from './masks/maskBrush'
+import { MaskPanel } from './masks/MaskPanel'
+import { MaskView } from './masks/MaskView'
 import { Filmstrip } from './Filmstrip'
 import { ColorPanel } from './panels/ColorPanel'
 import { DetailPanel } from './panels/DetailPanel'
@@ -57,13 +60,13 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
 
   // The active tool (crop or spot removal) belongs to one photo: storing its id
   // means picking another photo in the filmstrip leaves it automatically, without an effect.
-  const [activeTool, setActiveTool] = useState<{ photoId: string; tool: 'crop' | 'spots' } | null>(
-    null,
-  )
+  type Tool = 'crop' | 'spots' | 'masks'
+  const [activeTool, setActiveTool] = useState<{ photoId: string; tool: Tool } | null>(null)
   const tool = activeTool?.photoId === photo.id ? activeTool.tool : null
   const cropping = tool === 'crop'
   const removingSpots = tool === 'spots'
-  const toggleTool = (name: 'crop' | 'spots', on: boolean) =>
+  const paintingMasks = tool === 'masks'
+  const toggleTool = (name: Tool, on: boolean) =>
     setActiveTool(on ? { photoId: photo.id, tool: name } : null)
   // Spot removal: the brush for new spots, and the selected spot (spot ids are
   // unique, so a selection from another photo simply matches nothing).
@@ -72,6 +75,28 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
   // Drags on a spot merge into one undo step; adding or removing one is always its own step.
   const handleSpotsChange = (spots: Spot[], separateStep = false) =>
     updateEdits([photo.id], { spots }, { separateStep })
+  // Masks: the brush, the mask being edited, and Match lighting's "click a reference" state.
+  const [maskBrush, setMaskBrush] = useState<MaskBrush>(DEFAULT_MASK_BRUSH)
+  const [selectedMaskId, setSelectedMaskId] = useState<string | null>(null)
+  const [showMask, setShowMask] = useState(true)
+  const [pickingReference, setPickingReference] = useState(false)
+  const picking = pickingReference && paintingMasks
+  const handleMasksChange = (masks: Mask[], separateStep = false) =>
+    updateEdits([photo.id], { masks }, { separateStep })
+  /** Match lighting: the clicked point (on the framed photo) becomes the mask's lit reference. */
+  const matchLighting = (point: { x: number; y: number }) => {
+    setPickingReference(false)
+    if (!pixels) return
+    const reference = { ...frameToSource(point, pixels, photo.edits), radius: maskBrush.radius }
+    handleMasksChange(
+      photo.edits.masks.map((m) =>
+        m.id === selectedMaskId
+          ? { ...m, reference, adjustments: { ...m.adjustments, lighting: 100 } }
+          : m,
+      ),
+      true,
+    )
+  }
   const [aspect, setAspect] = useState<AspectPreset>('free')
   // Remembered between visits, like the preview background.
   const [viewMode, setViewMode] = useStoredState<'edited' | CompareMode>(
@@ -160,6 +185,22 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
           selectedId={selectedSpotId}
           onSelect={setSelectedSpotId}
           onSpotsChange={handleSpotsChange}
+          onHistogram={handleHistogram}
+        />
+      )
+    }
+    if (paintingMasks) {
+      return (
+        <MaskView
+          pixels={pixels}
+          edits={photo.edits}
+          label={`Painting a mask on ${photo.name}`}
+          maskId={selectedMaskId}
+          brush={maskBrush}
+          showMask={showMask}
+          picking={picking}
+          onPick={matchLighting}
+          onMasksChange={handleMasksChange}
           onHistogram={handleHistogram}
         />
       )
@@ -270,6 +311,20 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
           onBrushChange={setSpotBrush}
           selectedId={selectedSpotId}
           onSelect={setSelectedSpotId}
+        />
+        <MaskPanel
+          masks={photo.edits.masks}
+          onMasksChange={handleMasksChange}
+          active={paintingMasks}
+          onActiveChange={(on) => toggleTool('masks', on)}
+          selectedId={selectedMaskId}
+          onSelect={setSelectedMaskId}
+          brush={maskBrush}
+          onBrushChange={setMaskBrush}
+          showMask={showMask}
+          onShowMaskChange={setShowMask}
+          picking={picking}
+          onPickingChange={setPickingReference}
         />
         <WhiteBalancePanel edits={photo.edits} onChange={handleChange} />
         <LightPanel edits={photo.edits} onChange={handleChange} />

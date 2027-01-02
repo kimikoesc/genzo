@@ -6,6 +6,7 @@ import { hsl } from './stages/hsl'
 import { light } from './stages/light'
 import { toneCurve } from './stages/toneCurve'
 import { whiteBalance } from './stages/whiteBalance'
+import { masks } from '../masks'
 import {
   isFloatImage,
   type FloatImage,
@@ -29,6 +30,7 @@ export const STAGES: Stage[] = [
   hsl,
   clarity,
   sharpening, // after the look is set, but before grain, which shouldn't be sharpened
+  masks, // local adjustments on top of the global look (see lib/masks.ts)
   vignette,
   grain,
 ]

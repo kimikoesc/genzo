@@ -40,6 +40,8 @@
   /* Tool marks drawn over the photo (spot circles): white with a dark halo, to show on any photo */
   --color-overlay-line: #ffffff;
   --color-overlay-halo: rgb(0 0 0 / 60%);
+  /* Tint over the painted area of a brush mask (red, like Lightroom's) */
+  --color-mask-overlay: rgb(235 50 70 / 45%);
 
   /* Dims the page behind a modal dialog */
   --color-backdrop: rgb(0 0 0 / 50%);

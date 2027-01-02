@@ -24,3 +24,7 @@ export interface AdjustmentPanelProps {
 
 /** Shows positive values with a "+" like Lightroom: +25, 0, -10. */
 export const formatSigned = (value: number) => (value > 0 ? `+${value}` : String(value))
+
+/** Gradient tracks that show which way white balance shifts the colors. */
+export const TEMPERATURE_TRACK = 'linear-gradient(to right, #3d7bd9, #d8d8d8, #e0b43a)'
+export const TINT_TRACK = 'linear-gradient(to right, #4caf50, #d8d8d8, #c04cc0)'
