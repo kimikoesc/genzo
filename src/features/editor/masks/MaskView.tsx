@@ -1,9 +1,8 @@
 import type { BrushStroke, Edits } from '../../../lib/edits'
-import { framedSize } from '../../../lib/geometry'
 import type { Histogram } from '../../../lib/pipeline/histogram'
 import type { SourceImage } from '../../../lib/pipeline/types'
-import { FittedFrame } from '../FittedFrame'
-import { PreviewCanvas } from '../PreviewCanvas'
+import { PreviewViewport } from '../PreviewViewport'
+import type { ViewSync } from '../useViewSync'
 import type { MaskBrush, MasksChangeHandler } from './maskBrush'
 import { MaskOverlay } from './MaskOverlay'
 
@@ -19,9 +18,11 @@ export interface MaskViewProps {
   onPick: (point: { x: number; y: number }) => void
   onMasksChange: MasksChangeHandler
   onHistogram?: (histogram: Histogram) => void
+  /** Zoom and pan, shared with the other Develop views. */
+  sync: ViewSync
 }
 
-/** Mask mode: the edited photo, fitted to the stage, with the brush on top. */
+/** Mask mode: the edited photo, zoomable like the normal preview, with the brush on top. */
 export function MaskView({
   pixels,
   edits,
@@ -33,8 +34,8 @@ export function MaskView({
   onPick,
   onMasksChange,
   onHistogram,
+  sync,
 }: MaskViewProps) {
-  const framed = framedSize(pixels.width, pixels.height, edits)
   const mask = edits.masks.find((m) => m.id === maskId)
 
   const changeStrokes = (strokes: BrushStroke[], separateStep: boolean) =>
@@ -44,20 +45,26 @@ export function MaskView({
     )
 
   return (
-    <FittedFrame aspect={framed.width / framed.height}>
-      <PreviewCanvas pixels={pixels} edits={edits} label={label} onHistogram={onHistogram} />
-      {mask && (
-        <MaskOverlay
-          mask={mask}
-          brush={brush}
-          showMask={showMask}
-          picking={picking}
-          onStrokesChange={changeStrokes}
-          onPick={onPick}
-          source={pixels}
-          geometry={edits}
-        />
-      )}
-    </FittedFrame>
+    <PreviewViewport
+      pixels={pixels}
+      edits={edits}
+      label={label}
+      onHistogram={onHistogram}
+      sync={sync}
+      overlay={
+        mask && (
+          <MaskOverlay
+            mask={mask}
+            brush={brush}
+            showMask={showMask}
+            picking={picking}
+            onStrokesChange={changeStrokes}
+            onPick={onPick}
+            source={pixels}
+            geometry={edits}
+          />
+        )
+      }
+    />
   )
 }

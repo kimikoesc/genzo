@@ -23,16 +23,24 @@
   }
 }
 
-.canvas {
+// The photo's box, sized by PreviewViewport for the zoom (fit or a percentage).
+// Centered when smaller than the viewport, scrollable when bigger. A tool's
+// overlay sits on top of the canvas, in the same box.
+.stage {
+  position: relative;
   flex: none;
   margin: auto;
 }
 
-// Fit mode: scale down to the viewport, keeping the aspect ratio; never scale up.
-.fit {
-  margin: auto;
-  max-width: 100%;
-  max-height: 100%;
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+// Space held in a tool: the hand pans, so the tool's overlay ignores the pointer.
+.panning .stage > :not(canvas) {
+  pointer-events: none;
 }
 
 .controls {

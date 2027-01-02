@@ -76,3 +76,30 @@ test('undo brings a removed spot back', async ({ page }) => {
   await page.keyboard.press('ControlOrMeta+z')
   await expect(spotCount(page)).toHaveText('1 spot')
 })
+
+test('spots can be placed while zoomed in, and Space + drag pans instead', async ({ page }) => {
+  await page.getByRole('group', { name: 'Zoom' }).getByRole('button', { name: '1:1' }).click()
+  await page.getByRole('button', { name: 'Remove spots' }).click()
+  // The zoom carries over into the tool.
+  await expect(page.getByRole('group', { name: 'Zoom' }).getByText('100%')).toBeVisible()
+
+  const box = (await page.getByRole('group', { name: /^Spots/ }).boundingBox())!
+  await page.mouse.click(box.x + DOT.x * box.width, box.y + DOT.y * box.height)
+  await expect(spotCount(page)).toHaveText('1 spot')
+  const canvas = page.getByRole('img', { name: 'Removing spots on dot.jpg' })
+  await expect.poll(() => brightnessAtDot(canvas)).toBeGreaterThan(110)
+
+  // Space + drag scrolls the photo and adds nothing.
+  const viewport = page.locator('[class*="viewport"]').first()
+  const scrolledBefore = await viewport.evaluate((v) => v.scrollLeft)
+  await page.keyboard.down('Space')
+  await page.mouse.move(box.x + 400, box.y + 300)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 250, box.y + 300, { steps: 5 })
+  await page.mouse.up()
+  await page.keyboard.up('Space')
+  await expect
+    .poll(() => viewport.evaluate((v) => v.scrollLeft))
+    .toBeGreaterThan(scrolledBefore + 100)
+  await expect(spotCount(page)).toHaveText('1 spot')
+})
