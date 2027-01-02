@@ -88,6 +88,24 @@ describe('photoReducer', () => {
     expect(next.photos[0]).toBe(loaded.photos[0])
   })
 
+  it('keeps a separateStep change its own undo step, even right after the same setting', () => {
+    const edit = (state: PhotoState, exposure: number, separateStep?: boolean) =>
+      photoReducer(state, {
+        type: 'UPDATE_EDITS',
+        at: 0,
+        ids: ['a'],
+        changes: { exposure },
+        separateStep,
+      })
+    const undo = (state: PhotoState) => photoReducer(state, { type: 'UNDO', ids: ['a'] })
+    const exposure = (state: PhotoState) => state.photos[0].edits.exposure
+
+    const merged = edit(edit(loaded, 1), 2) // like a slider drag: one step
+    expect(exposure(undo(merged))).toBe(0)
+    const separate = edit(edit(loaded, 1, true), 2, true)
+    expect(exposure(undo(separate))).toBe(1)
+  })
+
   it('undoes and redoes edits per photo, and forgets history of deleted photos', () => {
     const edited = photoReducer(loaded, {
       type: 'UPDATE_EDITS',

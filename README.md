@@ -9,6 +9,8 @@ they are stored in IndexedDB and every edit is computed on the device.
   Cmd/Ctrl) to delete, favorite, save or copy/paste/reset edits.
 - **Develop**: editing panels next to the photo, a filmstrip of all photos, zoom and pan.
   - Crop (free or fixed aspect), rotate in 90° steps, straighten.
+  - Spot removal: click a blemish to heal or clone it from a nearby area picked automatically,
+    or drag the source circle to choose your own.
   - White balance (temperature, tint), light (exposure, contrast, highlights, shadows, whites,
     blacks), tone curve (RGB, red, green, blue), color (vibrance, saturation), HSL per color band,
     clarity, vignette, grain.
@@ -30,7 +32,7 @@ they are stored in IndexedDB and every edit is computed on the device.
 | `Cmd/Ctrl+Z` / `+Shift+Z` | Both     | Undo / redo edits          |
 | `←` / `→`                 | Develop  | Previous / next photo      |
 | `\`                       | Develop  | Toggle before/after        |
-| `Esc`                     | Develop  | Leave crop mode            |
+| `Esc`                     | Develop  | Leave crop or spot mode    |
 
 ## Scripts
 
@@ -90,10 +92,14 @@ the page is hidden, because browsers may abort IndexedDB writes during unload.
 ### Rendering pipeline
 
 ```
-blob ──decode + downscale──▶ pixels ──applyGeometry──▶ framed ──applyEdits──▶ canvas / JPEG
-         (lib/loadImage)              (crop, rotate,             (color stages)
-                                       straighten)
+blob ──decode + downscale──▶ pixels ──applySpots──▶ ──applyGeometry──▶ framed ──applyEdits──▶ canvas / JPEG
+         (lib/loadImage)           (spot removal)    (crop, rotate,             (color stages)
+                                                      straighten)
 ```
+
+Spots are stored in 0–1 units of the original photo and applied before crop and rotation, so
+reframing never moves them (`lib/spots.ts`; `sourceToFrame` / `frameToSource` in
+`lib/geometry.ts` convert positions for the on-screen circles).
 
 `applyEdits` converts 8-bit pixels to 0–1 floats once, runs each stage in order, and converts
 back. RAW files (`lib/raw.ts`) arrive as 16-bit values and stay floats from the decoder to the

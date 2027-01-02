@@ -11,6 +11,7 @@ describe('pastableEdits', () => {
     rotation: 90,
     straighten: 3,
     cropAspect: 1,
+    spots: [{ id: 's', x: 0.5, y: 0.5, sourceX: 0.6, sourceY: 0.5, radius: 0.02, mode: 'heal' }],
   }
 
   it('keeps the color and tone settings', () => {
@@ -20,11 +21,12 @@ describe('pastableEdits', () => {
     expect(pasted.hsl).toBe(edited.hsl)
   })
 
-  it('leaves out crop, rotation and straighten', () => {
+  it('leaves out crop, rotation, straighten and removed spots', () => {
     const pasted = pastableEdits(edited)
     expect(pasted).not.toHaveProperty('crop')
     expect(pasted).not.toHaveProperty('rotation')
     expect(pasted).not.toHaveProperty('straighten')
     expect(pasted).not.toHaveProperty('cropAspect')
+    expect(pasted).not.toHaveProperty('spots')
   })
 })

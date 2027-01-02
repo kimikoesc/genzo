@@ -37,6 +37,10 @@
   /* Behind the photo in Develop ("Neutral" background): no warm tint */
   --color-stage: #262626;
 
+  /* Tool marks drawn over the photo (spot circles): white with a dark halo, to show on any photo */
+  --color-overlay-line: #ffffff;
+  --color-overlay-halo: rgb(0 0 0 / 60%);
+
   /* Dims the page behind a modal dialog */
   --color-backdrop: rgb(0 0 0 / 50%);
 

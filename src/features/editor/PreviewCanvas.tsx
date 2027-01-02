@@ -4,6 +4,7 @@ import { applyGeometry } from '../../lib/geometry'
 import type { Histogram } from '../../lib/pipeline/histogram'
 import type { PixelData, SourceImage } from '../../lib/pipeline/types'
 import { PreviewRenderer } from '../../lib/previewClient'
+import { applySpots } from '../../lib/spots'
 
 /** Longest side of the quick draft drawn while a slider is moving (~1/4 of the pixels). */
 const DRAFT_SIZE = 800
@@ -43,12 +44,12 @@ export function PreviewCanvas({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rendererRef = useRef<PreviewRenderer | null>(null)
 
-  // Crop and rotation only change when their own controls move, so cache the
-  // result instead of redrawing the geometry on every color slider tick.
-  const { crop, rotation, straighten, cropAspect } = edits
+  // Spots, crop and rotation only change when their own controls move, so
+  // cache the result instead of redoing them on every color slider tick.
+  const { spots, crop, rotation, straighten, cropAspect } = edits
   const framed = useMemo(
-    () => applyGeometry(pixels, { crop, rotation, straighten, cropAspect }),
-    [pixels, crop, rotation, straighten, cropAspect],
+    () => applyGeometry(applySpots(pixels, spots), { crop, rotation, straighten, cropAspect }),
+    [pixels, spots, crop, rotation, straighten, cropAspect],
   )
   const framedRef = useRef(framed)
   // The worker is created once, so it reads the latest callback through a ref.
@@ -70,7 +71,7 @@ export function PreviewCanvas({
     }
   }, [])
 
-  // 2. Send the worker new pixels when the photo, crop or rotation changes.
+  // 2. Send the worker new pixels when the photo, spots, crop or rotation change.
   useEffect(() => {
     framedRef.current = framed
     rendererRef.current?.setSource(framed, DRAFT_SIZE)

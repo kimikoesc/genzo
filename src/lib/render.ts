@@ -2,6 +2,7 @@ import { DEFAULT_EDITS, type Edits } from './edits'
 import { applyGeometry } from './geometry'
 import { loadPixels } from './loadImage'
 import { applyEdits } from './pipeline/applyEdits'
+import { applySpots } from './spots'
 
 /** Longest side of stored thumbnails: sharp in the grid on high-DPI screens, tiny to decode. */
 export const THUMBNAIL_SIZE = 640
@@ -23,7 +24,7 @@ export const DEFAULT_ENCODE: EncodeOptions = {
 }
 
 /**
- * Renders a photo with its edits into a JPEG or PNG: decode → crop/rotate →
+ * Renders a photo with its edits into a JPEG or PNG: decode → spot removal → crop/rotate →
  * color pipeline → encode. The same steps as the on-screen preview, but at any size.
  * Uses only worker-safe APIs (OffscreenCanvas, createImageBitmap), so it runs
  * inside render.worker.ts.
@@ -36,7 +37,7 @@ export async function renderEdited(
   // Scaled before cropping, so maxSize limits the uncropped photo and a crop
   // comes out smaller still.
   const pixels = await loadPixels(blob, maxSize)
-  const result = applyEdits(applyGeometry(pixels, edits), edits)
+  const result = applyEdits(applyGeometry(applySpots(pixels, edits.spots), edits), edits)
 
   const canvas = new OffscreenCanvas(result.width, result.height)
   canvas

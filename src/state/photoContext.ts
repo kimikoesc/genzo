@@ -9,7 +9,15 @@ export interface PhotoContextValue {
   addPhotos: (files: File[]) => void
   deletePhotos: (ids: string[]) => void
   setFavorite: (ids: string[], favorite: boolean) => void
-  updateEdits: (ids: string[], changes: Partial<Edits>) => void
+  /**
+   * Changes edits. Quick repeated changes to one setting merge into one undo
+   * step (a slider drag); `separateStep` keeps this change its own step.
+   */
+  updateEdits: (
+    ids: string[],
+    changes: Partial<Edits>,
+    options?: { separateStep?: boolean },
+  ) => void
   /** Steps each photo's edits one step back / forward. */
   undo: (ids: string[]) => void
   redo: (ids: string[]) => void

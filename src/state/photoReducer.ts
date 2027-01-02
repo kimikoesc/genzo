@@ -27,7 +27,14 @@ export type PhotoAction =
    * Nested fields like `hsl` are replaced whole, so pass the full object.
    * `at` (Date.now()) lets the history merge a slider drag into one undo step.
    */
-  | { type: 'UPDATE_EDITS'; ids: string[]; changes: Partial<Edits>; at: number }
+  | {
+      type: 'UPDATE_EDITS'
+      ids: string[]
+      changes: Partial<Edits>
+      at: number
+      /** Never merge into the previous undo step (e.g. adding a spot right after another). */
+      separateStep?: boolean
+    }
   /** Steps the edits of each photo in `ids` one step back (undo) or forward (redo). */
   | { type: 'UNDO' | 'REDO'; ids: string[] }
   /** Sets or (with undefined) removes the library photo used as this photo's inspiration. */
@@ -78,7 +85,8 @@ export function photoReducer(state: PhotoState, action: PhotoAction): PhotoState
 
     case 'UPDATE_EDITS': {
       const history = { ...state.history }
-      const changedKeys = Object.keys(action.changes)
+      // With no single key to match, recordEdit starts a new step.
+      const changedKeys = action.separateStep ? [] : Object.keys(action.changes)
       const photos = state.photos.map((p) => {
         if (!action.ids.includes(p.id)) return p
         history[p.id] = recordEdit(history[p.id] ?? EMPTY_HISTORY, p.edits, changedKeys, action.at)

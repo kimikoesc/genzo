@@ -15,7 +15,8 @@
   aspect-ratio: var(--aspect);
 }
 
-.canvas {
+// The photo fills the frame; overlays are absolutely positioned on top.
+.frame > canvas {
   display: block;
   width: 100%;
   height: 100%;

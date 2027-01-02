@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { lockedRatio, presetPixelRatio, type AspectPreset } from '../../lib/crop'
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
 import { useStoredState } from '../../hooks/useStoredState'
-import { DEFAULT_EDITS, type Edits } from '../../lib/edits'
+import { DEFAULT_EDITS, type Edits, type Spot } from '../../lib/edits'
 import type { Histogram as HistogramData } from '../../lib/pipeline/histogram'
 import { pastableEdits, type EditsClipboard } from '../../lib/editsClipboard'
 import { rotatedSize } from '../../lib/geometry'
@@ -18,6 +18,9 @@ import { EditActions } from './EditActions'
 import { HistoryActions } from './HistoryActions'
 import { useExport } from '../export/useExport'
 import { CropView } from './crop/CropView'
+import { DEFAULT_SPOT_BRUSH, type SpotBrush } from './spots/spotBrush'
+import { SpotPanel } from './spots/SpotPanel'
+import { SpotView } from './spots/SpotView'
 import { Filmstrip } from './Filmstrip'
 import { ColorPanel } from './panels/ColorPanel'
 import { DetailPanel } from './panels/DetailPanel'
@@ -52,10 +55,23 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
   // Every panel reports changes for the open photo through this one function.
   const handleChange = (changes: Partial<Edits>) => updateEdits([photo.id], changes)
 
-  // Crop mode belongs to one photo: storing its id means picking another photo
-  // in the filmstrip leaves crop mode automatically, without an effect.
-  const [croppingId, setCroppingId] = useState<string | null>(null)
-  const cropping = croppingId === photo.id
+  // The active tool (crop or spot removal) belongs to one photo: storing its id
+  // means picking another photo in the filmstrip leaves it automatically, without an effect.
+  const [activeTool, setActiveTool] = useState<{ photoId: string; tool: 'crop' | 'spots' } | null>(
+    null,
+  )
+  const tool = activeTool?.photoId === photo.id ? activeTool.tool : null
+  const cropping = tool === 'crop'
+  const removingSpots = tool === 'spots'
+  const toggleTool = (name: 'crop' | 'spots', on: boolean) =>
+    setActiveTool(on ? { photoId: photo.id, tool: name } : null)
+  // Spot removal: the brush for new spots, and the selected spot (spot ids are
+  // unique, so a selection from another photo simply matches nothing).
+  const [spotBrush, setSpotBrush] = useState<SpotBrush>(DEFAULT_SPOT_BRUSH)
+  const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null)
+  // Drags on a spot merge into one undo step; adding or removing one is always its own step.
+  const handleSpotsChange = (spots: Spot[], separateStep = false) =>
+    updateEdits([photo.id], { spots }, { separateStep })
   const [aspect, setAspect] = useState<AspectPreset>('free')
   // Remembered between visits, like the preview background.
   const [viewMode, setViewMode] = useStoredState<'edited' | CompareMode>(
@@ -98,7 +114,7 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
     arrowright: () => goToPhoto(1),
     // Lightroom's before/after key.
     '\\': () => setViewMode((mode) => (mode === 'before-after' ? 'edited' : 'before-after')),
-    escape: () => setCroppingId(null),
+    escape: () => setActiveTool(null),
     'mod+c': copyEdits,
     'mod+v': pasteEdits,
     delete: deletePhoto,
@@ -108,7 +124,7 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
   const frame = pixels && rotatedSize(pixels.width, pixels.height, photo.edits.rotation)
   const frameAspect = frame ? frame.width / frame.height : 1
 
-  /** What the main area shows: crop mode wins, then the chosen compare mode, else the zoomable preview. */
+  /** What the main area shows: an active tool wins, then the chosen compare mode, else the zoomable preview. */
   const renderStage = () => {
     if (failed) {
       return (
@@ -131,6 +147,20 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
             handleChange(cropAspect === photo.edits.cropAspect ? { crop } : { crop, cropAspect })
           }}
           ratio={lockedRatio(aspect, frameAspect)}
+        />
+      )
+    }
+    if (removingSpots) {
+      return (
+        <SpotView
+          pixels={pixels}
+          edits={photo.edits}
+          label={`Removing spots on ${photo.name}`}
+          brush={spotBrush}
+          selectedId={selectedSpotId}
+          onSelect={setSelectedSpotId}
+          onSpotsChange={handleSpotsChange}
+          onHistogram={handleHistogram}
         />
       )
     }
@@ -226,10 +256,20 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
           edits={photo.edits}
           onChange={handleChange}
           cropping={cropping}
-          onCroppingChange={(on) => setCroppingId(on ? photo.id : null)}
+          onCroppingChange={(on) => toggleTool('crop', on)}
           aspect={aspect}
           onAspectChange={setAspect}
           frameAspect={frameAspect}
+        />
+        <SpotPanel
+          spots={photo.edits.spots}
+          onSpotsChange={handleSpotsChange}
+          active={removingSpots}
+          onActiveChange={(on) => toggleTool('spots', on)}
+          brush={spotBrush}
+          onBrushChange={setSpotBrush}
+          selectedId={selectedSpotId}
+          onSelect={setSelectedSpotId}
         />
         <WhiteBalancePanel edits={photo.edits} onChange={handleChange} />
         <LightPanel edits={photo.edits} onChange={handleChange} />
