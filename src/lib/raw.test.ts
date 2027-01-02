@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { brightnessScale, toFloats } from './raw'
+import { brightnessScale, gammaColor, toFloats } from './raw'
 
 describe('toFloats', () => {
   it('maps 16-bit values to 0–1', () => {
@@ -26,5 +26,26 @@ describe('brightnessScale', () => {
   it('never darkens, and brightens a near-black frame by at most 4 stops', () => {
     expect(brightnessScale(new Uint16Array(300).fill(65535))).toBe(1)
     expect(brightnessScale(new Uint16Array(300).fill(10))).toBe(16)
+  })
+})
+
+describe('gammaColor', () => {
+  const luma = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+  it('leaves grays and black alone', () => {
+    expect(
+      [...gammaColor(new Float32Array([0.5, 0.5, 0.5, 0, 0, 0]))].map((v) => +v.toFixed(5)),
+    ).toEqual([0.5, 0.5, 0.5, 0, 0, 0])
+  })
+
+  it('softens color differences but keeps brightness, above white too', () => {
+    for (const [r, g, b] of [
+      [0.4, 0.5, 0.2],
+      [2, 2.4, 0.9],
+    ]) {
+      const [r2, g2, b2] = gammaColor(new Float32Array([r, g, b]))
+      expect(luma(r2, g2, b2)).toBeCloseTo(luma(r, g, b), 5)
+      expect(b2 / g2).toBeCloseTo((b / g) ** (1 / 2.2), 5)
+    }
   })
 })

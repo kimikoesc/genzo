@@ -14,6 +14,10 @@ import type { FloatImage } from './pipeline/types'
  * embedded JPEG (median brightness 77 vs 84), where true sRGB encoding looked
  * flat and far too bright (147).
  *
+ * Color: linear values shown as is exaggerate the differences between
+ * channels (a slightly warm scene turns strongly yellow), so colors are
+ * balanced in gamma space while brightness stays linear (gammaColor).
+ *
  * Highlights are kept: LibRaw's auto-brighten would clip the brightest values
  * to white, so we turn it off and do the same brightening ourselves
  * (brightnessScale) without clipping. The brightest values end up above 1,
@@ -39,7 +43,7 @@ export async function decodeRaw(blob: Blob, halfSize: boolean): Promise<FloatIma
     if (!image || image.colors !== 3) throw new Error('Unsupported RAW file')
     if (!(image.data instanceof Uint16Array)) throw new Error('Expected 16-bit RAW output')
 
-    const data = toFloats(image.data, brightnessScale(image.data))
+    const data = gammaColor(toFloats(image.data, brightnessScale(image.data)))
     return { data, width: image.width, height: image.height }
   } finally {
     raw.dispose() // ends LibRaw's worker and frees its memory
@@ -85,4 +89,28 @@ export function toFloats(values: Uint16Array, scale: number): Float32Array {
   const factor = scale / 65535
   for (let i = 0; i < values.length; i++) out[i] = values[i] * factor
   return out
+}
+
+/** sRGB's approximate gamma: how displays expect values to be encoded. */
+const GAMMA = 2.2
+/** Rec. 709 / sRGB luminance weights. */
+const LUMA = [0.2126, 0.7152, 0.0722]
+
+/**
+ * Keeps each pixel's brightness but takes its color from gamma space, in
+ * place. Each channel's ratio to the pixel's luminance is raised to 1/GAMMA
+ * (what sRGB encoding does to it), then the pixel is rescaled to its
+ * original luminance. On a Sony ARW this brought blue/green from 0.41 to
+ * about the camera JPEG's 0.61, with the same overall brightness.
+ */
+export function gammaColor(data: Float32Array): Float32Array {
+  const rgb = [0, 0, 0]
+  for (let i = 0; i < data.length; i += 3) {
+    const y = LUMA[0] * data[i] + LUMA[1] * data[i + 1] + LUMA[2] * data[i + 2]
+    if (y <= 0) continue
+    for (let c = 0; c < 3; c++) rgb[c] = (data[i + c] / y) ** (1 / GAMMA)
+    const y2 = LUMA[0] * rgb[0] + LUMA[1] * rgb[1] + LUMA[2] * rgb[2]
+    for (let c = 0; c < 3; c++) data[i + c] = (rgb[c] * y) / y2
+  }
+  return data
 }
