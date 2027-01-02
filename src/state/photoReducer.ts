@@ -35,15 +35,22 @@ export type PhotoAction =
   /** Stores the small preview image made after upload (see Photo.thumbnail). */
   | { type: 'SET_THUMBNAIL'; id: string; thumbnail: Blob }
 
+/**
+ * Photos are kept sorted by file name, A to Z. Numbers compare as numbers,
+ * like in Finder, so IMG_2 comes before IMG_10.
+ */
+const nameOrder = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+const byName = (photos: Photo[]) => photos.toSorted((a, b) => nameOrder.compare(a.name, b.name))
+
 export const initialPhotoState: PhotoState = { photos: [], loaded: false, history: {} }
 
 export function photoReducer(state: PhotoState, action: PhotoAction): PhotoState {
   switch (action.type) {
     case 'LOADED':
-      return { photos: action.photos, loaded: true, history: {} }
+      return { photos: byName(action.photos), loaded: true, history: {} }
 
     case 'ADD':
-      return { ...state, photos: [...state.photos, ...action.photos] }
+      return { ...state, photos: byName([...state.photos, ...action.photos]) }
 
     case 'DELETE':
       return {

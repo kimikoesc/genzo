@@ -64,6 +64,9 @@
   flex: 1;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  // Rows as tall as the square thumbnails: with the default, many photos got
+  // squashed to fit the pane instead of scrolling.
+  grid-auto-rows: max-content;
   align-content: start;
   gap: $space-2;
   padding: $space-2;
