@@ -35,6 +35,7 @@ import { WhiteBalancePanel } from './panels/WhiteBalancePanel'
 import { PreviewViewport } from './PreviewViewport'
 import { PREVIEW_BACKGROUNDS, usePreviewBackground } from './usePreviewBackground'
 import { usePreviewPixels } from './usePreviewPixels'
+import { useViewSync } from './useViewSync'
 import styles from './EditorView.module.scss'
 
 export interface EditorViewProps {
@@ -54,6 +55,8 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
   const { photos, updateEdits, undo, redo, canUndo, canRedo, setFavorite, deletePhotos } =
     usePhotos()
   const { pixels, failed } = usePreviewPixels(photo.blob)
+  // Zoom and pan carry over between the preview, spot and mask modes; a new photo starts at Fit.
+  const view = useViewSync(photo.id)
 
   // Every panel reports changes for the open photo through this one function.
   const handleChange = (changes: Partial<Edits>) => updateEdits([photo.id], changes)
@@ -186,6 +189,7 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
           onSelect={setSelectedSpotId}
           onSpotsChange={handleSpotsChange}
           onHistogram={handleHistogram}
+          sync={view}
         />
       )
     }
@@ -202,6 +206,7 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
           onPick={matchLighting}
           onMasksChange={handleMasksChange}
           onHistogram={handleHistogram}
+          sync={view}
         />
       )
     }
@@ -211,9 +216,8 @@ export function EditorView({ photo, onSelectPhoto, clipboard, presets }: EditorV
       )
     }
     return (
-      // key: a new photo starts back at "Fit" zoom.
       <PreviewViewport
-        key={photo.id}
+        sync={view}
         pixels={pixels}
         edits={photo.edits}
         label={`Edited ${photo.name}`}

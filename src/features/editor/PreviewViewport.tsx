@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
 import { Button, IconButton } from '../../components/ui'
 import type { Edits } from '../../lib/edits'
 import { framedSize } from '../../lib/geometry'
@@ -38,6 +46,12 @@ export interface PreviewViewportProps {
   showControls?: boolean
   /** Called with the histogram of every render (see PreviewCanvas). */
   onHistogram?: (histogram: Histogram) => void
+  /**
+   * A tool drawn over the photo (spot circles, mask brush), in a box exactly
+   * the photo's size, so it zooms and scrolls with it. With a tool, a plain
+   * drag belongs to the tool: pan with Space + drag or the middle button.
+   */
+  overlay?: ReactNode
 }
 
 /**
@@ -53,6 +67,7 @@ export function PreviewViewport({
   sync,
   showControls = true,
   onHistogram,
+  overlay,
 }: PreviewViewportProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const [ownZoom, setOwnZoom] = useState<Zoom>('fit')
@@ -90,12 +105,24 @@ export function PreviewViewport({
     if (sync && center) sync.setCenter(center)
   }
 
-  /** The scale "fit" mode currently shows at; needed to zoom in/out starting from fit. */
-  const fitScale = useCallback(() => {
+  // The viewport's size, kept up to date, so "fit" can be computed: the photo
+  // (and a tool's overlay) get an explicit size in every zoom mode.
+  const [viewSize, setViewSize] = useState<{ width: number; height: number } | null>(null)
+  useLayoutEffect(() => {
     const v = viewportRef.current
-    if (!v) return 1
-    return Math.min(1, v.clientWidth / size.width, v.clientHeight / size.height)
-  }, [size.width, size.height])
+    if (!v) return
+    const measure = () => setViewSize({ width: v.clientWidth, height: v.clientHeight })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(v)
+    return () => observer.disconnect()
+  }, [])
+
+  /** The scale "fit" mode shows at: the whole photo in view, never enlarged. */
+  const fitScale = useCallback(() => {
+    if (!viewSize) return 1
+    return Math.min(1, viewSize.width / size.width, viewSize.height / size.height)
+  }, [viewSize, size.width, size.height])
 
   const zoomBy = useCallback(
     (factor: number) => {
@@ -127,11 +154,39 @@ export function PreviewViewport({
     return () => v.removeEventListener('wheel', handleWheel)
   }, [zoomBy])
 
+  // With a tool, holding Space turns the pointer into a hand for panning,
+  // like Photoshop and Lightroom. The overlay stops taking clicks meanwhile.
+  const [spaceHeld, setSpaceHeld] = useState(false)
+  const hasTool = overlay !== undefined
+  useEffect(() => {
+    if (!hasTool) return
+    const isTyping = (target: EventTarget | null) =>
+      target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable]')
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || isTyping(e.target)) return
+      e.preventDefault() // no page scroll, and no "click" on a focused button
+      setSpaceHeld(e.type === 'keydown')
+    }
+    const release = () => setSpaceHeld(false)
+    window.addEventListener('keydown', handleKey)
+    window.addEventListener('keyup', handleKey)
+    window.addEventListener('blur', release)
+    return () => {
+      window.removeEventListener('keydown', handleKey)
+      window.removeEventListener('keyup', handleKey)
+      window.removeEventListener('blur', release)
+    }
+  }, [hasTool])
+
   // Drag to pan: remember where the drag started, then scroll by how far the pointer moved.
   const dragStart = useRef<{ x: number; y: number; left: number; top: number } | null>(null)
 
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (zoom === 'fit') return
+    // With a tool, only Space + drag or the middle button pan; a plain drag is the tool's.
+    const middleButton = e.button === 1
+    if (hasTool && !spaceHeld && !middleButton) return
+    if (middleButton) e.preventDefault() // no autoscroll icon
     const v = e.currentTarget
     dragStart.current = { x: e.clientX, y: e.clientY, left: v.scrollLeft, top: v.scrollTop }
     v.setPointerCapture(e.pointerId) // keep receiving moves even outside the viewport
@@ -149,27 +204,41 @@ export function PreviewViewport({
   }
 
   const isFit = zoom === 'fit'
+  const scale = isFit ? fitScale() : zoom
+  const panning = hasTool && spaceHeld
 
   return (
     <div className={styles.root}>
       <div
         ref={viewportRef}
-        className={[styles.viewport, !isFit && styles.zoomed].filter(Boolean).join(' ')}
+        className={[
+          styles.viewport,
+          !isFit && (!hasTool || panning) && styles.zoomed,
+          panning && styles.panning,
+        ]
+          .filter(Boolean)
+          .join(' ')}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        onDoubleClick={() => setZoomKeepingCenter(isFit ? 1 : 'fit')}
+        // In a tool, double-clicks belong to the tool (e.g. two quick spots).
+        onDoubleClick={hasTool ? undefined : () => setZoomKeepingCenter(isFit ? 1 : 'fit')}
         onScroll={handleScroll}
       >
-        <PreviewCanvas
-          pixels={pixels}
-          edits={edits}
-          label={label}
-          onHistogram={onHistogram}
-          className={isFit ? styles.fit : styles.canvas}
-          style={isFit ? undefined : { width: size.width * zoom, height: size.height * zoom }}
-        />
+        <div
+          className={styles.stage}
+          style={{ width: size.width * scale, height: size.height * scale }}
+        >
+          <PreviewCanvas
+            pixels={pixels}
+            edits={edits}
+            label={label}
+            onHistogram={onHistogram}
+            className={styles.canvas}
+          />
+          {overlay}
+        </div>
       </div>
 
       {showControls && (

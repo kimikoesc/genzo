@@ -21,17 +21,39 @@ export interface ViewSync {
   setCenter: (center: ViewCenter) => void
 }
 
-export function useViewSync(): ViewSync {
-  const [zoom, setZoom] = useState<Zoom>('fit')
-  const [center, setCenterState] = useState<ViewCenter>({ x: 0.5, y: 0.5 })
+/**
+ * @param resetKey when it changes (e.g. another photo is opened), zoom and pan
+ *   start over at Fit, without an effect: the state remembers which key it belongs to.
+ */
+export function useViewSync(resetKey?: string): ViewSync {
+  const [state, setState] = useState<{ key?: string; zoom: Zoom; center: ViewCenter }>({
+    key: resetKey,
+    zoom: 'fit',
+    center: { x: 0.5, y: 0.5 },
+  })
+  const current = state.key === resetKey ? state : { key: resetKey, ...DEFAULT_VIEW }
+
+  const setZoom: Dispatch<SetStateAction<Zoom>> = useCallback(
+    (next) =>
+      setState((previous) => {
+        const base = previous.key === resetKey ? previous : { key: resetKey, ...DEFAULT_VIEW }
+        return { ...base, zoom: typeof next === 'function' ? next(base.zoom) : next }
+      }),
+    [resetKey],
+  )
   // Ignore sub-pixel differences: the panes echo each other's scroll events,
   // and this stops that echo from re-rendering forever.
-  const setCenter = useCallback((next: ViewCenter) => {
-    setCenterState((previous) =>
-      Math.abs(previous.x - next.x) < 1e-4 && Math.abs(previous.y - next.y) < 1e-4
-        ? previous
-        : next,
-    )
-  }, [])
-  return { zoom, setZoom, center, setCenter }
+  const setCenter = useCallback(
+    (next: ViewCenter) =>
+      setState((previous) => {
+        const base = previous.key === resetKey ? previous : { key: resetKey, ...DEFAULT_VIEW }
+        const same =
+          Math.abs(base.center.x - next.x) < 1e-4 && Math.abs(base.center.y - next.y) < 1e-4
+        return same && base === previous ? previous : { ...base, center: same ? base.center : next }
+      }),
+    [resetKey],
+  )
+  return { zoom: current.zoom, setZoom, center: current.center, setCenter }
 }
+
+const DEFAULT_VIEW: { zoom: Zoom; center: ViewCenter } = { zoom: 'fit', center: { x: 0.5, y: 0.5 } }
